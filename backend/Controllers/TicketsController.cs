@@ -1,0 +1,274 @@
+using System.Security.Claims; // doğrulanmış oturumdaki kullanıcı bilgilerini okumamızı sağlar
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Sinema.Api.Data;
+using Sinema.Api.DTOs;
+using Sinema.Api.Models;
+
+namespace Sinema.Api.Controllers;
+
+// Bilet işlemlerine gelen API isteklerini karşılar.
+
+
+[ApiController]
+[Route("api/tickets")]
+[Produces("application/json")]
+[Authorize]
+public class TicketsController : ControllerBase
+{
+    private readonly AppDbContext _context;
+
+    public TicketsController(AppDbContext context)
+    {
+        _context = context;
+    }
+
+// Seansın varlığını ve henüz başlamadığını kontrol ediyoruz
+// Satışı yapan kullanıcıyı ve koltuğun salon sınırlarını doğruluyoruz
+// Küçük sıra harflerini büyük harfe dönüştürür.
+// Dolu koltuğa ikinci bilet satılmasını engeller.
+// Eş zamanlı satışlarda veritabanının benzersizlik hatasını yakalar.
+
+[HttpPost]
+[ProducesResponseType(typeof(Ticket), StatusCodes.Status201Created)]
+[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]public async Task<IActionResult> CreateTicket(
+    [FromBody] CreateTicketRequest request)
+{
+
+    // Giriş sırasında oturuma eklediğimiz kullanıcı numarasını okur.
+    // Kullanıcı numarası oturumda metin olarak tutulur.
+    // TryParse, bu metni tam sayıya dönüştürmeyi dener.
+    // Dönüştürülemiyorsa 401 döndürüp işlemi bitirir.
+    // Başarılıysa kullanıcı numarası userId değişkeninde tutulur.
+    var userIdText =User.FindFirstValue(
+        ClaimTypes.NameIdentifier);
+    if(!int.TryParse(userIdText, out var userId))
+        {
+            return Unauthorized();
+        }
+    
+    var session = await _context.Sessions
+        .AsNoTracking()
+        .FirstOrDefaultAsync(session =>
+            session.Id == request.SessionId);
+
+    if (session is null)
+    {
+        return BadRequest(new
+        {
+            message = "Seçilen seans bulunamadı."
+        });
+    }
+
+    if (session.StartTime <= DateTime.Now)
+    {
+        return BadRequest(new ErrorResponse
+{
+    Message = "Seçilen seans bulunamadı."
+});
+    }
+
+var userExists = await _context.Users
+    .AnyAsync(user => user.Id == userId);
+
+    if (!userExists)
+    {
+        return BadRequest(new
+        {
+            message = "Satışı yapan kullanıcı bulunamadı."
+        });
+    }
+
+    var hall = await _context.Halls
+        .AsNoTracking()
+        .FirstOrDefaultAsync(hall =>
+            hall.Id == session.HallId);
+
+    if (hall is null)
+    {
+        return BadRequest(new
+        {
+            message = "Seansın salonu bulunamadı."
+        });
+    }
+
+    var seatRow = request.SeatRow.ToUpperInvariant();
+    var rowIndex = seatRow[0] - 'A';
+
+    if (rowIndex >= hall.RowCount ||
+        request.SeatNumber > hall.SeatsPerRow)
+    {
+        return BadRequest(new
+        {
+            message = "Seçilen koltuk bu salonda bulunmuyor."
+        });
+    }
+
+    var isSold = await _context.Tickets
+        .AnyAsync(ticket =>
+            ticket.SessionId == request.SessionId &&
+            ticket.SeatRow == seatRow &&
+            ticket.SeatNumber == request.SeatNumber);
+
+    if (isSold)
+    {
+        return BadRequest(new
+        {
+            message = "Bu koltuk dolu."
+        });
+    }
+    // biletteki bilgiler 
+    var ticket = new Ticket
+    {
+        SessionId = request.SessionId,
+        SeatRow = seatRow,
+        SeatNumber = request.SeatNumber,
+        CustomerName = request.CustomerName.Trim(),
+        UserId = userId,
+        SoldAt = DateTime.Now,
+        SalePrice = session.Price
+    };
+
+    _context.Tickets.Add(ticket);
+
+    try
+    {
+        await _context.SaveChangesAsync();
+    }
+    catch (DbUpdateException exception)
+        when (exception.InnerException is SqliteException sqlite &&
+              sqlite.SqliteExtendedErrorCode == 2067)
+    {
+        return BadRequest(new
+        {
+            message = "Bu koltuk dolu."
+        });
+    }
+
+return CreatedAtAction(
+    nameof(GetTicketById),
+    new { id = ticket.Id },
+    ticket);}
+
+// Biletleri isteğe bağlı seans numarasıyla filtreler.
+// Seans numarası gönderilmişse yalnızca o seansın biletlerini seçer.
+// Gönderilmemişse tüm biletleri listeler.
+
+// Biletleri seans, film ve salon tablolarıyla birleştirir.
+// Her bilete film adını, salon adını ve seans saatini ekler.
+// Seans numarası gönderilirse yalnızca o seansın biletlerini seçer.
+// Seans numarası boş bırakılırsa tüm biletleri listeler.
+
+[HttpGet]
+[ProducesResponseType(typeof(List<TicketResponse>), StatusCodes.Status200OK)]
+public async Task<IActionResult> GetTickets(
+    [FromQuery] int? sessionId)
+{
+    var query =
+        from t in _context.Tickets.AsNoTracking()
+        join s in _context.Sessions
+            on t.SessionId equals s.Id
+        join m in _context.Movies
+            on s.MovieId equals m.Id
+        join h in _context.Halls
+            on s.HallId equals h.Id
+        select new TicketResponse
+{
+    Id = t.Id,
+    SessionId = t.SessionId,
+    MovieTitle = m.Title,
+    HallName = h.Name,
+    StartTime = s.StartTime,
+    SeatRow = t.SeatRow,
+    SeatNumber = t.SeatNumber,
+    CustomerName = t.CustomerName,
+    UserId = t.UserId,
+    SoldAt = t.SoldAt,
+    SalePrice = t.SalePrice
+};
+
+    if (sessionId.HasValue)
+    {
+        query = query.Where(ticket =>
+            ticket.SessionId == sessionId.Value);
+    }
+
+    var tickets = await query
+        .OrderByDescending(ticket => ticket.Id)
+        .ToListAsync();
+
+    return Ok(tickets);
+}
+    // bilet numarasıyla tek bir bileti sorgulşama isteği
+    // Bilet kaydını seans, film ve salon tablolarıyla birleştirir.
+    // join işlemleri, tabloları ilişkili numaraları üzerinden eşleştirir.
+    // Bilet bilgilerine film adını, salon adını ve seans saatini ekler.
+    
+
+[HttpGet("{id:int}")]
+[ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
+[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]public async Task<IActionResult> GetTicketById(int id)
+{
+    var ticket = await (
+        from t in _context.Tickets.AsNoTracking()
+        join s in _context.Sessions
+            on t.SessionId equals s.Id
+        join m in _context.Movies
+            on s.MovieId equals m.Id
+        join h in _context.Halls
+            on s.HallId equals h.Id
+        where t.Id == id
+       select new TicketResponse
+{
+    Id = t.Id,
+    SessionId = t.SessionId,
+    MovieTitle = m.Title,
+    HallName = h.Name,
+    StartTime = s.StartTime,
+    SeatRow = t.SeatRow,
+    SeatNumber = t.SeatNumber,
+    CustomerName = t.CustomerName,
+    UserId = t.UserId,
+    SoldAt = t.SoldAt,
+    SalePrice = t.SalePrice
+})
+        .FirstOrDefaultAsync();
+
+    if (ticket is null)
+    {
+       return NotFound(new ErrorResponse
+{
+    Message = "Bilet bulunamadı."
+});
+    }
+
+    return Ok(ticket);
+}
+
+
+    // Belirtilen bileti iptal etme isteği
+[HttpDelete("{id:int}")]
+[ProducesResponseType(StatusCodes.Status204NoContent)]
+[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]public async Task<IActionResult> DeleteTicket(int id)
+{
+    var ticket = await _context.Tickets
+        .FirstOrDefaultAsync(ticket => ticket.Id == id);
+
+    if (ticket is null)
+    {
+        return NotFound(new ErrorResponse
+{
+    Message = "Bilet bulunamadı."
+});
+    }
+
+    _context.Tickets.Remove(ticket);
+    await _context.SaveChangesAsync();
+
+    return NoContent();
+}
+
+
+}

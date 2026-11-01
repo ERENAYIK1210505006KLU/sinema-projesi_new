@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!-- * Satılan biletleri listelemek için sayfa oluşturduk
+     * api.js sunucuyla iletişimi, auth.js oturum işlemlerini sağlar.
+     * tickets.js bu sayfanın listeleme ve iptal işlemlerini yönetecek.
+     * Bilet kartları tickets-list alanına eklenecek. -->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Satılan Biletler</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="tickets.js" defer></script>
+    <script src="navigation.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Satılan biletler</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="tickets-content" hidden>
+           <nav class="page-navigation" aria-label="Ana menü"></nav>
+
+            <button type="button" id="load-tickets-button">
+                Biletleri yenile
+            </button>
+
+            <p id="tickets-message" role="status" aria-live="polite"></p>
+
+            <ul id="tickets-list"></ul>
+
+            <button type="button" id="logout-button">
+                Çıkış yap
+            </button>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

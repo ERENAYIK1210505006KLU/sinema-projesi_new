@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Seanslar</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="sessions.js" defer></script>
+    <script src="navigation.js" defer></script>
+</head>
+<!--
+* Seans oluşturma formunu ve seansların listeleneceği alanı hazırlar.
+* Film ve salon bilgileri backendden getirilerek seçim kutularına eklenecek.
+* datetime-local alanı tarih ve saat seçilmesini sağlar.
+* Film ve salon listeleri hazır olana kadar kaydetme butonu kapalı kalır.
+-->
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Seans yönetimi</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="sessions-content" hidden>
+            <nav class="page-navigation" aria-label="Ana menü"></nav>
+
+            <h2>Yeni seans oluştur</h2>
+
+            <form id="session-form">
+                <div class="form-group">
+                    <label for="session-movie">Film</label>
+                    <select id="session-movie" required disabled>
+                        <option value="">Filmler yükleniyor...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="session-hall">Salon</label>
+                    <select id="session-hall" required disabled>
+                        <option value="">Salonlar yükleniyor...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="session-start-time">
+                        Başlangıç tarihi ve saati
+                    </label>
+                    <input type="datetime-local" id="session-start-time" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="session-price">Bilet fiyatı (TL)</label>
+                    <input type="number" id="session-price" min="0.01" step="0.01" required>
+                </div>
+
+                <button type="submit" id="save-session-button" disabled>
+                    Seansı kaydet
+                </button>
+            </form>
+
+            <p id="session-form-message" role="status" aria-live="polite"></p>
+
+            <h2>Seanslar</h2>
+            <!--
+                * Seansları belirli bir tarihe göre listelemek için tarih alanı oluşturur.
+                * Tüm seansları göster butonu tarih filtresini temizler.
+            -->
+            <form id="session-filter-form">
+                <div class="form-group">
+                    <label for="session-filter-date">Seans tarihi</label>
+                    <input type="date" id="session-filter-date">
+                </div>
+
+                <button type="submit">Seansları filtrele</button>
+
+                <button type="button" id="clear-session-filter">
+                    Tüm seansları göster
+                </button>
+            </form>
+
+            <p id="sessions-message" role="status" aria-live="polite"></p>
+
+            <ul id="sessions-list"></ul>
+
+            <button type="button" id="logout-button">Çıkış yap</button>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

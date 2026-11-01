@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- lang="tr", sayfanın dilinin Türkçe olduğunu belirtir. -->
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+
+    <!-- viewport, sayfanın telefon ekranına uyum sağlamasına yardımcı olması için yazdıkk -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinema Yönetimi — Giriş</title>
+
+    <link rel="stylesheet" href="style.css">
+
+<!-- defer, JavaScriptin html okunduktan sonra çalışmasını sağlar. -->
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <main class="login-container">
+
+        <!-- sayfadaki başlık, form, giriş alanları ve butonu oluşturduk -->
+
+        <h1>Sinema Yönetimi</h1>
+        <p>Devam etmek için görevli hesabınızla giriş yapın.</p>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label for="username">Kullanıcı adı</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    autocomplete="username"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Şifre</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button type="submit">Giriş yap</button>
+
+            <p id="login-message" role="status" aria-live="polite"></p>
+        </form>
+    </main>
+</body>
+</html>

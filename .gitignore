@@ -1,0 +1,14 @@
+# .NET derleme çıktıları (her derlemede yeniden oluşur, depoya girmez)
+bin/
+obj/
+
+# Yerel SQLite veritabanı (herkes kendi bilgisayarında oluşturur)
+*.db
+*.db-shm
+*.db-wal
+
+# Editör ve işletim sistemi dosyaları
+.vs/
+.vscode/
+.idea/
+.DS_Store

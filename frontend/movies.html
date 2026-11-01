@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Film ekleme, düzenleme, listeleme ve silme için bir sayfadır.
+* Oturum doğrulanana kadar movies-content bölümü gizli kalır.
+-->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Filmler</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="movies.js" defer></script>
+    <script src="navigation.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Film yönetimi</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="movies-content" hidden>
+            <nav class="page-navigation" aria-label="Ana menü"></nav>
+
+                <section aria-labelledby="add-movie-heading">
+                    <h2 id="add-movie-heading">Yeni film ekle</h2>
+
+                    <form id="movie-form">
+                        <div class="form-group">
+                            <label for="movie-title">Film adı</label>
+                            <input type="text" id="movie-title" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movie-genre">Film türü</label>
+                            <select id="movie-genre" required disabled>
+                                <option value="">Türler yüklenmedi</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movie-duration">Süre (dakika)</label>
+                            <input type="number" id="movie-duration" min="1" max="2147483647" step="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movie-description">
+                                Açıklama (isteğe bağlı)
+                            </label>
+                            <textarea id="movie-description" rows="3"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movie-producer">
+                                Yapımcı (isteğe bağlı)
+                            </label>
+                            <input type="text" id="movie-producer">
+                        </div>
+
+                        <button type="submit" id="save-movie-button" disabled>
+                            Filmi kaydet
+                        </button>
+
+                        <button type="button" id="cancel-movie-edit-button">
+                            Formu temizle / Yeni film
+                        </button>
+                    </form>
+
+                    <p id="movie-form-message" role="status" aria-live="polite"></p>
+                </section>
+
+                <section aria-labelledby="movies-heading">
+                    <h2 id="movies-heading">Filmler</h2>
+
+                    <p id="movies-message" role="status" aria-live="polite"></p>
+
+                    <ul id="movies-list"></ul>
+                </section>
+
+                <button type="button" id="logout-button">Çıkış yap</button>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

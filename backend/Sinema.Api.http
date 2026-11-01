@@ -1,0 +1,6 @@
+@Sinema.Api_HostAddress = http://localhost:5280
+
+GET {{Sinema.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

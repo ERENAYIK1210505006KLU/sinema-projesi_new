@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Salon ekleme formunu ve mevcut salonların listeleneceği alanı oluşturur.
+* Sıra sayısı ile her sıradaki koltuk sayısı salonun kapasitesini belirler.
+* Örneğin 5 sıra ve her sırada 8 koltuk varsa toplam kapasite 40'tır.
+* halls.js dosyası oturumu kontrol edecek, salonları listeleyecek
+* ve formdaki bilgileri backend'e gönderecek.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Salonlar</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="halls.js" defer></script>
+    <script src="navigation.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Salon yönetimi</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="halls-content" hidden>
+           <nav class="page-navigation" aria-label="Ana menü"></nav>
+
+            <h2>Yeni salon ekle</h2>
+
+            <form id="hall-form">
+                <div class="form-group">
+                    <label for="hall-name">Salon adı</label>
+                    <input type="text" id="hall-name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="hall-row-count">Sıra sayısı</label>
+                    <input type="number" id="hall-row-count" min="1" max="26" step="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="hall-seats-per-row">
+                        Her sıradaki koltuk sayısı
+                    </label>
+                    <input type="number" id="hall-seats-per-row" min="1" step="1" required>
+                </div>
+
+                <button type="submit" id="save-hall-button">
+                    Salonu kaydet
+                </button>
+            </form>
+
+            <p id="hall-form-message" role="status" aria-live="polite"></p>
+
+            <h2>Salonlar</h2>
+
+            <p id="halls-message" role="status" aria-live="polite"></p>
+
+            <ul id="halls-list"></ul>
+
+            <button type="button" id="logout-button">Çıkış yap</button>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

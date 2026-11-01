@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Satış Başarılı</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="success.js" defer></script>
+</head>
+
+<!--
+* Bu sayfa, başarılı bilet satışından sonra biletin bilgilerini gösterir.
+* Bilet numarası, müşteri, film, salon, seans ve koltuk alanlarını
+* success.js dosyası backend'den aldığı bilgilerle doldurur.
+* hidden, bilgiler hazır olana kadar ilgili bölümü gizler.
+-->
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Bilet satış sonucu</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="success-content" hidden>
+            <h2>Bilet başarıyla satıldı</h2>
+
+            <p id="success-message" role="status" aria-live="polite">
+                Bilet bilgileri yükleniyor...
+            </p>
+
+            <section id="ticket-details" hidden>
+                <h3 id="ticket-movie-title"></h3>
+
+                <dl>
+                    <dt>Bilet numarası</dt>
+                    <dd id="ticket-number"></dd>
+
+                    <dt>Müşteri</dt>
+                    <dd id="ticket-customer"></dd>
+
+                    <dt>Salon</dt>
+                    <dd id="ticket-hall"></dd>
+
+                    <dt>Seans</dt>
+                    <dd id="ticket-start-time"></dd>
+
+                    <dt>Koltuk</dt>
+                    <dd id="ticket-seat"></dd>
+                </dl>
+            </section>
+
+            <nav class="page-navigation" aria-label="Satış sonrası işlemler">
+                <a href="ticket.html">Yeni bilet sat</a>
+                <a href="tickets.html">Satılan biletler</a>
+                <a href="dashboard.html">Ana ekrana dön</a>
+            </nav>
+
+            <button type="button" id="logout-button">
+                Çıkış yap
+            </button>
+        </section>
+    </main>
+</body>
+
+</html>

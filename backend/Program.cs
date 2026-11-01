@@ -1,0 +1,96 @@
+using Microsoft.EntityFrameworkCore;
+using Sinema.Api.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+// Frontend klasöründeki dosyaları tarayıcıya sunmak için kullanılır.
+using Microsoft.Extensions.FileProviders;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// veritabanına SQLite ile bağlanma
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    ));
+
+builder.Services.AddControllers();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Kullanıcı oturumunu şifrelenmiş ve imzalanmış çerezle doğrular.
+builder.Services
+    .AddAuthentication(
+        CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "Sinema.Oturum";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+
+        options.ExpireTimeSpan = TimeSpan.FromHours(2);
+        options.SlidingExpiration = true;
+
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode =
+                StatusCodes.Status401Unauthorized;
+
+            return Task.CompletedTask;
+        };
+
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode =
+                StatusCodes.Status403Forbidden;
+
+            return Task.CompletedTask;
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    await DbInitializer.SeedAsync(context);
+}
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+
+// ContentRootPath, backend klasörünün yolunu verir.
+var frontendPath = Path.GetFullPath(
+    Path.Combine(app.Environment.ContentRootPath, "..", "frontend"));
+
+// PhysicalFileProvider, bu klasördeki dosyalara erişir.
+var frontendFiles = new PhysicalFileProvider(frontendPath);
+
+// UseDefaultFiles, ana adrese gelindiğinde index.html dosyasını seçer.
+app.UseDefaultFiles(new DefaultFilesOptions
+{
+    FileProvider = frontendFiles
+});
+
+// UseStaticFiles, HTML, CSS ve JavaScript dosyalarını tarayıcıya gönderir.
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = frontendFiles
+});
+
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
