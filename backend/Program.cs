@@ -57,6 +57,10 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider
         .GetRequiredService<AppDbContext>();
 
+    // Bekleyen migration'ları uygular. Veritabanı dosyası yoksa sıfırdan oluşturur.
+    // Böylece projeyi yeni indiren biri "dotnet ef database update" çalıştırmak zorunda kalmaz.
+    await context.Database.MigrateAsync();
+
     await DbInitializer.SeedAsync(context);
 }
 

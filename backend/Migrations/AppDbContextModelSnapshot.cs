@@ -120,6 +120,9 @@ namespace Sinema.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("SalePrice")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("SeatNumber")
                         .HasColumnType("INTEGER");
 
