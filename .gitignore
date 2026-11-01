@@ -12,3 +12,6 @@ obj/
 .vscode/
 .idea/
 .DS_Store
+
+# Kullanıcının yüklediği afiş dosyaları (veritabanı gibi yerel veridir)
+backend/uploads/

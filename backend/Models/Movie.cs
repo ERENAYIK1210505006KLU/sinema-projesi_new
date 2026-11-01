@@ -20,6 +20,12 @@ public class Movie
     //İsteğe göre yapımcı yazabiliriz.
     public string? Yapimci{get; set;}
 
+    // Afiş resminin adresi. İki türlü olabilir:
+    //   - internetteki bir resim: https://.../ezel.jpg
+    //   - bilgisayardan yüklenen dosya: /uploads/posters/3f2a...jpg
+    // Boş bırakılırsa ekranda film adından oluşan bir afiş gösterilir.
+    public string? PosterUrl { get; set; }
+
     
 
 }

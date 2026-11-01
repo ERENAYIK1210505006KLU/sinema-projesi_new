@@ -14,9 +14,17 @@ public class MoviesController : ControllerBase
 {
     private readonly AppDbContext _context;
 
-    public MoviesController(AppDbContext context)
+    // Yüklenen afiş dosyalarının kaydedileceği klasörü bulmak için kullanılır.
+    private readonly IWebHostEnvironment _environment;
+
+    // Afiş dosyası için izin verilen uzantılar ve en büyük boyut (5 MB).
+    private static readonly string[] AllowedPosterExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+    private const long MaxPosterBytes = 5 * 1024 * 1024;
+
+    public MoviesController(AppDbContext context, IWebHostEnvironment environment)
     {
         _context = context;
+        _environment = environment;
     }
     // filmleri varsa gösterme
     [HttpGet]
@@ -37,7 +45,8 @@ public async Task<IActionResult> GetMovies()
             Genre = genre == null ? "Belirtilmemiş" : genre.Name,
             movie.DurationMinutes,
             movie.Description,
-            movie.Yapimci
+            movie.Yapimci,
+            movie.PosterUrl
         })
         .ToListAsync();
 
@@ -64,13 +73,22 @@ public async Task<IActionResult> CreateMovie(
         });
     }
 
+    if (!IsValidPosterUrl(request.PosterUrl))
+    {
+        return BadRequest(new
+        {
+            message = "Afiş adresi http:// veya https:// ile başlamalıdır."
+        });
+    }
+
     var movie = new Movie
     {
         Title = request.Title.Trim(),
         GenreId = genre.Id,
         DurationMinutes = request.DurationMinutes,
         Description = request.Description?.Trim(),
-        Yapimci = request.Yapimci?.Trim()
+        Yapimci = request.Yapimci?.Trim(),
+        PosterUrl = NormalizePosterUrl(request.PosterUrl)
     };
 
     _context.Movies.Add(movie);
@@ -100,7 +118,8 @@ public async Task<IActionResult> GetMovie(int id)
             Genre = genre == null ? "Belirtilmemiş" : genre.Name,
             selectedMovie.DurationMinutes,
             selectedMovie.Description,
-            selectedMovie.Yapimci
+            selectedMovie.Yapimci,
+            selectedMovie.PosterUrl
         })
         .FirstOrDefaultAsync();
 
@@ -146,6 +165,14 @@ if (genre is null)
         message = "Seçilen film türü bulunamadı."
     });
 }
+    if (!IsValidPosterUrl(request.PosterUrl))
+    {
+        return BadRequest(new
+        {
+            message = "Afiş adresi http:// veya https:// ile başlamalıdır."
+        });
+    }
+
     if (movie.DurationMinutes != request.DurationMinutes)
     {
         var sessions = await (
@@ -198,7 +225,16 @@ if (genre is null)
     movie.Description = request.Description?.Trim();
     movie.Yapimci = request.Yapimci?.Trim();
 
+    // Afiş değiştiyse ve eskisi bizim yüklediğimiz bir dosyaysa, eski dosyayı sileriz.
+    var oldPosterUrl = movie.PosterUrl;
+    movie.PosterUrl = NormalizePosterUrl(request.PosterUrl);
+
     await _context.SaveChangesAsync();
+
+    if (oldPosterUrl != movie.PosterUrl)
+    {
+        DeleteUploadedPoster(oldPosterUrl);
+    }
 
     return Ok(movie);
 }
@@ -232,8 +268,127 @@ public async Task<IActionResult> DeleteMovie(int id)
     _context.Movies.Remove(movie);
     await _context.SaveChangesAsync();
 
+    // Film silinince yüklenmiş afiş dosyası da silinir.
+    DeleteUploadedPoster(movie.PosterUrl);
+
     return NoContent();
 }
+
+    // AFİŞ DOSYASI YÜKLEME
+    // POST /api/movies/5/poster  (form-data, alan adı: file)
+    // Dosyayı backend/uploads/posters klasörüne rastgele bir isimle kaydeder
+    // ve filmin PosterUrl alanını "/uploads/posters/<dosya>" yapar.
+    // Rastgele isim (Guid) kullanıyoruz: aynı isimli iki dosya birbirini ezmesin
+    // ve kullanıcının verdiği dosya adı klasör yolu gibi kötüye kullanılamasın.
+[HttpPost("{id:int}/poster")]
+[RequestSizeLimit(MaxPosterBytes + 64 * 1024)]
+public async Task<IActionResult> UploadPoster(int id, IFormFile? file)
+{
+    var movie = await _context.Movies.FindAsync(id);
+
+    if (movie is null)
+    {
+        return NotFound(new
+        {
+            message = "Film bulunamadı."
+        });
+    }
+
+    if (file is null || file.Length == 0)
+    {
+        return BadRequest(new
+        {
+            message = "Lütfen bir afiş dosyası seçiniz."
+        });
+    }
+
+    if (file.Length > MaxPosterBytes)
+    {
+        return BadRequest(new
+        {
+            message = "Afiş dosyası en fazla 5 MB olabilir."
+        });
+    }
+
+    var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+    if (!AllowedPosterExtensions.Contains(extension))
+    {
+        return BadRequest(new
+        {
+            message = "Afiş dosyası JPG, PNG veya WEBP olmalıdır."
+        });
+    }
+
+    var postersFolder = GetPostersFolder();
+    Directory.CreateDirectory(postersFolder);
+
+    var fileName = $"{Guid.NewGuid():N}{extension}";
+    var filePath = Path.Combine(postersFolder, fileName);
+
+    // System.IO.File yazıyoruz çünkü ControllerBase'in de File() adlı bir metodu var.
+    await using (var stream = System.IO.File.Create(filePath))
+    {
+        await file.CopyToAsync(stream);
+    }
+
+    var oldPosterUrl = movie.PosterUrl;
+    movie.PosterUrl = $"/uploads/posters/{fileName}";
+
+    await _context.SaveChangesAsync();
+
+    DeleteUploadedPoster(oldPosterUrl);
+
+    return Ok(new
+    {
+        movie.Id,
+        movie.PosterUrl
+    });
+}
+
+    // Boş adres geçerlidir (afiş yok). Dolu ise ya bizim yüklediğimiz bir dosya
+    // (/uploads/posters/...) ya da http/https ile başlayan tam bir adres olmalı.
+    private static bool IsValidPosterUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return true;
+        }
+
+        url = url.Trim();
+
+        if (url.StartsWith("/uploads/posters/"))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    private static string? NormalizePosterUrl(string? url) =>
+        string.IsNullOrWhiteSpace(url) ? null : url.Trim();
+
+    private string GetPostersFolder() =>
+        Path.Combine(_environment.ContentRootPath, "uploads", "posters");
+
+    // Sadece bizim yüklediğimiz dosyaları siler; internet adreslerine dokunmaz.
+    // Path.GetFileName, adresin içinde "../" gibi klasör atlamaları olsa bile
+    // yalnızca dosya adını alır; böylece posters klasörü dışına çıkılamaz.
+    private void DeleteUploadedPoster(string? posterUrl)
+    {
+        if (string.IsNullOrEmpty(posterUrl) || !posterUrl.StartsWith("/uploads/posters/"))
+        {
+            return;
+        }
+
+        var filePath = Path.Combine(GetPostersFolder(), Path.GetFileName(posterUrl));
+
+        if (System.IO.File.Exists(filePath))
+        {
+            System.IO.File.Delete(filePath);
+        }
+    }
 
 
 }

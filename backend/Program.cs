@@ -97,6 +97,17 @@ app.UseStaticFiles(new StaticFileOptions
     FileProvider = frontendFiles
 });
 
+// Yüklenen afiş dosyaları backend/uploads klasöründe durur ve
+// tarayıcıya /uploads/... adresiyle sunulur (ör. /uploads/posters/abc.jpg).
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(uploadsPath);
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
+
 
 app.UseAuthentication();
 app.UseAuthorization();
