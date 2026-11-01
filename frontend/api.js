@@ -1,6 +1,13 @@
+//* =====================================================================
+//* api.js — Backend ile konuşan TÜM istekler bu dosyada toplanır.
+//* Sayfalar fetch'i doğrudan çağırmaz; aşağıdaki "api" nesnesini kullanır.
+//* Böylece bir adres değişirse sadece bu dosyayı düzeltmek yeterli olur.
+//* =====================================================================
+
 //* Backend'e istek göndermek için ortak bir fonksiyondur.
 //* url, isteğin gönderileceği adresi belirtir.
 //* options, GET/POST/PUT/DELETE gibi işlem bilgilerini taşır.
+//* Hata durumunda backend'in gönderdiği "message" alanını Error olarak fırlatır.
 async function apiRequest(url, options = {}) {
     const headers = new Headers(options.headers);
 
@@ -14,6 +21,16 @@ async function apiRequest(url, options = {}) {
         credentials: "same-origin",
         cache: "no-store"
     });
+
+    //* Oturum düşmüşse (401) kullanıcıyı giriş sayfasına yollar.
+    //* Login isteğinin kendisi ve zaten giriş sayfasındaysak yönlendirme yapılmaz,
+    //* yoksa sayfa sonsuz döngüde yenilenirdi.
+    const isLoginRequest = url === "/api/auth/login";
+    const isOnLoginPage = window.location.pathname.endsWith("login.html");
+
+    if (response.status === 401 && !isLoginRequest && !isOnLoginPage) {
+        window.location.replace("/login.html");
+    }
 
     const responseText = await response.text();
 
@@ -30,6 +47,7 @@ async function apiRequest(url, options = {}) {
     }
 
     if (!response.ok) {
+        //* ASP.NET doğrulama hataları "errors" nesnesi içinde gelir.
         const validationMessages = data?.errors
             ? Object.values(data.errors).flat().join(" ")
             : "";
@@ -47,3 +65,54 @@ async function apiRequest(url, options = {}) {
 
     return data;
 }
+
+//* JavaScript nesnesini JSON gövdeli bir istek ayarına dönüştürür.
+function jsonBody(method, value) {
+    return {
+        method: method,
+        body: JSON.stringify(value)
+    };
+}
+
+//* Dokümandaki API uç noktalarının her biri için bir fonksiyon.
+const api = {
+    // ---- Giriş / Çıkış ----
+    login: (username, password) =>
+        apiRequest("/api/auth/login", jsonBody("POST", { username, password })),
+    logout: () => apiRequest("/api/auth/logout", { method: "POST" }),
+    getCurrentUser: () => apiRequest("/api/auth/me"),
+
+    // ---- Film türleri ----
+    getGenres: () => apiRequest("/api/genres"),
+
+    // ---- Filmler ----
+    getMovies: () => apiRequest("/api/movies"),
+    getMovie: (id) => apiRequest(`/api/movies/${id}`),
+    createMovie: (movie) => apiRequest("/api/movies", jsonBody("POST", movie)),
+    updateMovie: (id, movie) => apiRequest(`/api/movies/${id}`, jsonBody("PUT", movie)),
+    deleteMovie: (id) => apiRequest(`/api/movies/${id}`, { method: "DELETE" }),
+
+    // ---- Salonlar ----
+    getHalls: () => apiRequest("/api/halls"),
+    createHall: (hall) => apiRequest("/api/halls", jsonBody("POST", hall)),
+
+    // ---- Seanslar ----
+    //* date verilirse (ör. "2026-11-01") sadece o günün seanslarını getirir.
+    getSessions: (date) => apiRequest(
+        date ? `/api/sessions?date=${encodeURIComponent(date)}` : "/api/sessions"
+    ),
+    getSession: (id) => apiRequest(`/api/sessions/${id}`),
+    createSession: (session) => apiRequest("/api/sessions", jsonBody("POST", session)),
+    deleteSession: (id) => apiRequest(`/api/sessions/${id}`, { method: "DELETE" }),
+    getSeats: (sessionId) => apiRequest(`/api/sessions/${sessionId}/seats`),
+
+    // ---- Biletler ----
+    sellTicket: (ticket) => apiRequest("/api/tickets", jsonBody("POST", ticket)),
+    getTickets: () => apiRequest("/api/tickets"),
+    getTicket: (id) => apiRequest(`/api/tickets/${id}`),
+    cancelTicket: (id) => apiRequest(`/api/tickets/${id}`, { method: "DELETE" }),
+
+    // ---- Rapor ----
+    getDailyReport: (date) =>
+        apiRequest(`/api/reports/daily?date=${encodeURIComponent(date)}`)
+};

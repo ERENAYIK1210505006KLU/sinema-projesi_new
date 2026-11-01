@@ -11,7 +11,6 @@ const hallFormMessage = document.getElementById("hall-form-message");
 
 const hallsList = document.getElementById("halls-list");
 const hallsMessage = document.getElementById("halls-message");
-const logoutButton = document.getElementById("logout-button");
 
 
 //* GET /api/halls isteğiyle mevcut salonları getirip listeler.
@@ -21,7 +20,7 @@ const logoutButton = document.getElementById("logout-button");
 async function loadHalls() {
     hallsMessage.textContent = "Salonlar yükleniyor...";
 
-    const halls = await apiRequest("/api/halls");
+    const halls = await api.getHalls();
 
     hallsList.replaceChildren();
 
@@ -98,13 +97,10 @@ hallForm.addEventListener("submit", async (event) => {
     hallFormMessage.textContent = "Salon kaydediliyor...";
 
     try {
-        await apiRequest("/api/halls", {
-            method: "POST",
-            body: JSON.stringify({
-                name,
-                rowCount,
-                seatsPerRow
-            })
+        await api.createHall({
+            name,
+            rowCount,
+            seatsPerRow
         });
     } catch (error) {
         if (error.status === 401) {
@@ -131,18 +127,6 @@ hallForm.addEventListener("submit", async (event) => {
 
         hallsMessage.textContent =
             "Salon kaydedildi ancak liste yenilenemedi. Sayfayı yenileyiniz.";
-    }
-});
-
-logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    pageMessage.textContent = "";
-
-    try {
-        await logout();
-    } catch (error) {
-        pageMessage.textContent = error.message;
-        logoutButton.disabled = false;
     }
 });
 

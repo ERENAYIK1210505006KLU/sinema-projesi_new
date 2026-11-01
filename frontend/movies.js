@@ -7,7 +7,7 @@ async function loadGenres() {
     genreSelect.disabled = true;
 
     try {
-        const genres = await apiRequest("/api/genres");
+        const genres = await api.getGenres();
 
         const placeholder = document.createElement("option");
         placeholder.value = "";
@@ -55,7 +55,7 @@ async function loadMovies() {
     moviesMessage.textContent = "Filmler yükleniyor...";
 
     try {
-        const movies = await apiRequest("/api/movies");
+        const movies = await api.getMovies();
 
         for (const movie of movies) {
             const card = document.createElement("li");
@@ -87,9 +87,7 @@ async function loadMovies() {
                 deleteButton.disabled = true;
 
                 try {
-                    await apiRequest(`/api/movies/${movie.id}`, {
-                        method: "DELETE"
-                    });
+                    await api.deleteMovie(movie.id);
                 } catch (error) {
                     if (error.status === 401) {
                         window.location.replace("/login.html");
@@ -190,23 +188,6 @@ async function initializeMoviesPage() {
     }
 }
 
-document.getElementById("logout-button")
-    .addEventListener("click", async function () {
-        const button = document.getElementById("logout-button");
-        const pageMessage = document.getElementById("page-message");
-
-        button.disabled = true;
-
-        try {
-            await logout();
-        } catch {
-            pageMessage.textContent =
-                "Çıkış yapılamadı. Lütfen tekrar deneyiniz.";
-        } finally {
-            button.disabled = false;
-        }
-    });
-
 initializeMoviesPage();
 
 
@@ -245,10 +226,6 @@ document.getElementById("movie-form").addEventListener(
                 || null
         };
 
-        const url = isEditing
-            ? `/api/movies/${movieId}`
-            : "/api/movies";
-
         form.dataset.saving = "true";
 
         const controls = Array.from(
@@ -266,10 +243,9 @@ document.getElementById("movie-form").addEventListener(
             : "Film kaydediliyor...";
 
         try {
-            const savedMovie = await apiRequest(url, {
-                method: isEditing ? "PUT" : "POST",
-                body: JSON.stringify(movie)
-            });
+            const savedMovie = isEditing
+                ? await api.updateMovie(movieId, movie)
+                : await api.createMovie(movie);
 
             form.reset();
             delete form.dataset.movieId;

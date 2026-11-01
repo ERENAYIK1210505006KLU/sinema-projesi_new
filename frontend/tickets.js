@@ -1,4 +1,4 @@
-//* Ortak apiRequest fonksiyonuyla backend'den satılan biletleri alır.
+//* api.getTickets() ile backend'den satılan biletleri alır.
 //* Her bilet için film, müşteri, salon, seans ve koltuk bilgilerini gösterir.
 async function loadTickets() {
     const list = document.getElementById("tickets-list");
@@ -10,7 +10,7 @@ async function loadTickets() {
     message.textContent = "Biletler yükleniyor...";
 
     try {
-        const tickets = await apiRequest("/api/tickets");
+        const tickets = await api.getTickets();
 
         for (const ticket of tickets) {
             const card = document.createElement("li");
@@ -41,15 +41,12 @@ async function loadTickets() {
             const details = document.createElement("div");
             details.className = "ticket-details";
 
-            const startTime = new Date(ticket.startTime)
-                .toLocaleString("tr-TR", {
-                    dateStyle: "short",
-                    timeStyle: "short"
-                });
+            const startTime = formatDateTime(ticket.startTime);
 
             for (const [detailLabel, detailValue] of [
                 ["SALON", ticket.hallName],
-                ["SEANS", startTime]
+                ["SEANS", startTime],
+                ["FİYAT", formatPrice(ticket.salePrice)]
             ]) {
                 const detail = document.createElement("div");
 
@@ -88,9 +85,7 @@ async function loadTickets() {
                 cancelButton.textContent = "İptal ediliyor...";
 
                 try {
-                    await apiRequest(`/api/tickets/${ticket.id}`, {
-                        method: "DELETE"
-                    });
+                    await api.cancelTicket(ticket.id);
                 } catch (error) {
                     if (error.status === 401) {
                         window.location.replace("/login.html");
@@ -117,16 +112,16 @@ async function loadTickets() {
             const stub = document.createElement("div");
             stub.className = "ticket-stub";
 
-            const seatLabel = document.createElement("span");
-            seatLabel.className = "ticket-label";
-            seatLabel.textContent = "KOLTUK";
+            const seatTitle = document.createElement("span");
+            seatTitle.className = "ticket-label";
+            seatTitle.textContent = "KOLTUK";
 
             const seat = document.createElement("strong");
             seat.className = "ticket-seat";
             seat.textContent =
-                `${ticket.seatRow}${ticket.seatNumber}`;
+                seatLabel(ticket.seatRow, ticket.seatNumber);
 
-            stub.append(seatLabel, seat);
+            stub.append(seatTitle, seat);
             card.append(header, body, stub);
             list.appendChild(card);
         }
@@ -148,7 +143,7 @@ async function loadTickets() {
 }
 //* Sayfa açıldığında kullanıcının oturumunu kontrol eder.
 //* Giriş yapılmışsa kullanıcı adını ve sayfanın içeriğini gösterir.
-//* Çıkış butonuna basıldığında ortak logout fonksiyonunu çalıştırır.
+//* (Çıkış butonu artık üst menüde; auth.js yönetir.)
 async function initializeTicketsPage() {
     const welcomeMessage = document.getElementById("welcome-message");
     const pageMessage = document.getElementById("page-message");
@@ -174,23 +169,6 @@ async function initializeTicketsPage() {
             "Sunucu bağlantısını kontrol edip sayfayı yenileyiniz.";
     }
 }
-
-document.getElementById("logout-button")
-    .addEventListener("click", async function () {
-        const button = document.getElementById("logout-button");
-        const pageMessage = document.getElementById("page-message");
-
-        button.disabled = true;
-
-        try {
-            await logout();
-        } catch {
-            pageMessage.textContent =
-                "Çıkış yapılamadı. Lütfen tekrar deneyiniz.";
-        } finally {
-            button.disabled = false;
-        }
-    });
 
 initializeTicketsPage();
 

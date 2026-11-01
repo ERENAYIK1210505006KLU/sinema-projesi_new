@@ -19,7 +19,6 @@ const formMessage = document.getElementById("session-form-message");
 
 const sessionsList = document.getElementById("sessions-list");
 const sessionsMessage = document.getElementById("sessions-message");
-const logoutButton = document.getElementById("logout-button");
 
 function fillSelect(select, items, placeholder, getLabel) {
     select.replaceChildren();
@@ -43,8 +42,8 @@ function fillSelect(select, items, placeholder, getLabel) {
 
 async function loadFormOptions() {
     const [movies, halls] = await Promise.all([
-        apiRequest("/api/movies"),
-        apiRequest("/api/halls")
+        api.getMovies(),
+        api.getHalls()
     ]);
 
     fillSelect(
@@ -79,32 +78,17 @@ async function loadSessions() {
     const selectedDate =
         document.getElementById("session-filter-date").value;
 
-    const url = selectedDate
-        ? `/api/sessions?date=${encodeURIComponent(selectedDate)}`
-        : "/api/sessions";
-
-    const sessions = await apiRequest(url);
+    const sessions = await api.getSessions(selectedDate);
     sessionsList.replaceChildren();
-
-    const currencyFormatter = new Intl.NumberFormat("tr-TR", {
-        style: "currency",
-        currency: "TRY"
-    });
 
     for (const session of sessions) {
         const item = document.createElement("li");
 
-        const startTime = new Date(session.startTime).toLocaleString(
-            "tr-TR",
-            {
-                dateStyle: "short",
-                timeStyle: "short"
-            }
-        );
+        const startTime = formatDateTime(session.startTime);
 
         item.textContent =
             `${session.movieTitle} — ${session.hallName} — ` +
-            `${startTime} — ${currencyFormatter.format(session.price)}`;
+            `${startTime} — ${formatPrice(session.price)}`;
 
 
         //* Her seansın yanına silme butonu ekler.
@@ -114,8 +98,7 @@ async function loadSessions() {
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.textContent = "Seansı sil";
-        deleteButton.style.backgroundColor = "#b91c1c";
-        deleteButton.style.marginLeft = "12px";
+        deleteButton.className = "small-button danger";
 
         deleteButton.addEventListener("click", async () => {
             const confirmed = window.confirm(
@@ -129,9 +112,7 @@ async function loadSessions() {
             deleteButton.disabled = true;
 
             try {
-                await apiRequest(`/api/sessions/${session.id}`, {
-                    method: "DELETE"
-                });
+                await api.deleteSession(session.id);
             } catch (error) {
                 if (error.status === 401) {
                     window.location.replace("/login.html");
@@ -232,14 +213,11 @@ sessionForm.addEventListener("submit", async (event) => {
     formMessage.textContent = "Seans kaydediliyor...";
 
     try {
-        await apiRequest("/api/sessions", {
-            method: "POST",
-            body: JSON.stringify({
-                movieId,
-                hallId,
-                startTime,
-                price
-            })
+        await api.createSession({
+            movieId,
+            hallId,
+            startTime,
+            price
         });
     } catch (error) {
         if (error.status === 401) {
@@ -266,18 +244,6 @@ sessionForm.addEventListener("submit", async (event) => {
 
         sessionsMessage.textContent =
             "Seans kaydedildi ancak liste yenilenemedi. Sayfayı yenileyiniz.";
-    }
-});
-
-logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    pageMessage.textContent = "";
-
-    try {
-        await logout();
-    } catch (error) {
-        pageMessage.textContent = error.message;
-        logoutButton.disabled = false;
     }
 });
 
