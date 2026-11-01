@@ -11,7 +11,9 @@
 async function apiRequest(url, options = {}) {
     const headers = new Headers(options.headers);
 
-    if (options.body !== undefined) {
+    //* Dosya yüklerken (FormData) Content-Type'ı tarayıcı kendisi ayarlar,
+    //* bu yüzden JSON başlığını sadece normal isteklerde ekliyoruz.
+    if (options.body !== undefined && !(options.body instanceof FormData)) {
         headers.set("Content-Type", "application/json");
     }
 
@@ -84,6 +86,8 @@ const api = {
 
     // ---- Film türleri ----
     getGenres: () => apiRequest("/api/genres"),
+    //* Aynı isimde tür varsa backend mevcut türü döndürür.
+    createGenre: (name) => apiRequest("/api/genres", jsonBody("POST", { name })),
 
     // ---- Filmler ----
     getMovies: () => apiRequest("/api/movies"),
@@ -91,6 +95,12 @@ const api = {
     createMovie: (movie) => apiRequest("/api/movies", jsonBody("POST", movie)),
     updateMovie: (id, movie) => apiRequest(`/api/movies/${id}`, jsonBody("PUT", movie)),
     deleteMovie: (id) => apiRequest(`/api/movies/${id}`, { method: "DELETE" }),
+    //* Afiş dosyasını form-data olarak gönderir (alan adı backend'deki "file").
+    uploadPoster: (id, file) => {
+        const formData = new FormData();
+        formData.append("file", file);
+        return apiRequest(`/api/movies/${id}/poster`, { method: "POST", body: formData });
+    },
 
     // ---- Salonlar ----
     getHalls: () => apiRequest("/api/halls"),

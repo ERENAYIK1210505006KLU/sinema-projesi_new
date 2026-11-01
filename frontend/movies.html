@@ -43,6 +43,12 @@
                             </select>
                         </div>
 
+                        <!--* Listede "Diğer" seçilince görünür; yazılan tür kaydedilir. -->
+                        <div class="form-group" id="new-genre-group" hidden>
+                            <label for="movie-new-genre">Yeni tür adı</label>
+                            <input type="text" id="movie-new-genre" maxlength="50" placeholder="Örn. Belgesel">
+                        </div>
+
                         <div class="form-group">
                             <label for="movie-duration">Süre (dakika)</label>
                             <input type="number" id="movie-duration" min="1" max="2147483647" step="1" required>
@@ -61,6 +67,35 @@
                             </label>
                             <input type="text" id="movie-producer">
                         </div>
+
+                        <!--*
+                        * Afiş iki yoldan eklenebilir: internetteki bir resmin adresi
+                        * ya da bilgisayardan dosya seçmek. Dosya seçilirse o kullanılır.
+                        * Sağdaki önizleme, kaydetmeden önce afişin nasıl görüneceğini gösterir.
+                        -->
+                        <fieldset class="poster-fieldset">
+                            <legend>Afiş (isteğe bağlı)</legend>
+
+                            <div class="poster-editor">
+                                <div id="poster-preview" class="poster-preview" aria-live="polite"></div>
+
+                                <div class="poster-inputs">
+                                    <div class="form-group">
+                                        <label for="movie-poster-url">Resim adresi</label>
+                                        <input type="text" id="movie-poster-url" inputmode="url" placeholder="https://...">
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="movie-poster-file">veya dosya yükle</label>
+                                        <input type="file" id="movie-poster-file" accept="image/jpeg,image/png,image/webp">
+                                    </div>
+
+                                    <button type="button" id="remove-poster-button" class="small-button secondary" hidden>
+                                        Afişi kaldır
+                                    </button>
+                                </div>
+                            </div>
+                        </fieldset>
 
                         <button type="submit" id="save-movie-button" disabled>
                             Filmi kaydet

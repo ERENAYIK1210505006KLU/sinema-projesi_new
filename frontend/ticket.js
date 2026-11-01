@@ -62,6 +62,10 @@ async function loadMovies() {
     // Her film için başlık, tür ve süre bilgisi ile bir buton oluşturur.
     for (const movie of movies) {
         const item = document.createElement("li");
+        item.className = "movie-card";
+
+        const body = document.createElement("div");
+        body.className = "movie-card-body";
 
         const title = document.createElement("h3");
         title.textContent = movie.title;
@@ -74,7 +78,8 @@ async function loadMovies() {
         sessionsButton.textContent = "Seansları göster";
         sessionsButton.addEventListener("click", () => loadSessions(movie));
 
-        item.append(title, details, sessionsButton);
+        body.append(title, details, sessionsButton);
+        item.append(createPosterElement(movie), body);
         moviesList.appendChild(item);
     }
 

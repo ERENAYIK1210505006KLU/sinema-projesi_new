@@ -496,7 +496,7 @@ body.management-page {
     top: 24px;
 }
 
-#movie-form button + button {
+#movie-form > button + button {
     margin-left: 8px;
 }
 
@@ -542,38 +542,125 @@ body.management-page {
     border-bottom: none;
 }
 
-/* Film kartları */
+/* Film kartları: üstte afiş (2:3 oranında, sinema afişi gibi), altta bilgiler */
 #movies-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 18px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-#movies-list li {
+.movie-card {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 18px;
+    flex-direction: column;
+    overflow: hidden;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
+}
+
+.movie-card .poster {
+    border-radius: 0;
+}
+
+.movie-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
     overflow-wrap: anywhere;
 }
 
-#movies-list li h3 {
-    flex-basis: 100%;
+.movie-card-body h3 {
     margin: 0;
+    font-size: 16px;
 }
 
-#movies-list li p {
-    flex-basis: 100%;
-    margin: 0 0 8px;
+.movie-card-body p {
+    margin: 0 0 10px;
     color: var(--muted);
-    font-size: 15px;
+    font-size: 14px;
+}
+
+.movie-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.movie-card-body > button {
+    margin-top: auto;
+}
+
+/* Afiş: resim ya da yedek afiş aynı ölçüde durur */
+.poster {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    background: #e9e6f0;
+}
+
+/* Yedek afiş: resim yoksa film adı, adından hesaplanan bir renk tonunda yazılır */
+.poster-placeholder {
+    display: flex;
+    align-items: flex-end;
+    padding: 14px;
+    background:
+        linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.55)),
+        linear-gradient(160deg,
+            hsl(var(--poster-hue, 265) 38% 40%),
+            hsl(calc(var(--poster-hue, 265) + 25) 45% 16%));
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+/* Film formundaki afiş bölümü: solda önizleme, sağda adres ve dosya */
+.poster-fieldset {
+    margin: 0 0 18px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.poster-fieldset legend {
+    padding: 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.poster-editor {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.poster-preview .poster-placeholder {
+    padding: 8px;
+    font-size: 12px;
+}
+
+.poster-inputs .form-group {
+    margin-bottom: 10px;
+}
+
+.poster-inputs input[type="file"] {
+    padding: 7px;
+    font-size: 14px;
+}
+
+#new-genre-group[hidden],
+#remove-poster-button[hidden] {
+    display: none;
 }
 
 /* Tablolar (ana sayfa, rapor) */
@@ -643,7 +730,11 @@ body.management-page {
     margin-bottom: 36px;
 }
 
-#ticket-content #movies-list li button {
+#ticket-content #movies-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+#ticket-content .movie-card-body > button {
     width: 100%;
 }
 

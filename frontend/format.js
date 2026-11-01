@@ -45,3 +45,47 @@ function todayAsDateString() {
 function seatLabel(seatRow, seatNumber) {
     return `${seatRow}${seatNumber}`;
 }
+
+//* Film afişi elemanı oluşturur.
+//* posterUrl varsa resmi gösterir; yoksa (veya resim açılamazsa)
+//* film adının yazdığı renkli bir "afiş" gösterir.
+//* Renk, film adından hesaplanır: aynı film hep aynı renkte görünür.
+function createPosterElement(movie) {
+    const placeholder = document.createElement("div");
+    placeholder.className = "poster poster-placeholder";
+    placeholder.textContent = movie.title || "Afiş";
+    placeholder.style.setProperty("--poster-hue", titleToHue(movie.title || ""));
+    placeholder.setAttribute("aria-hidden", "true");
+
+    if (!movie.posterUrl) {
+        return placeholder;
+    }
+
+    const image = document.createElement("img");
+    image.className = "poster";
+    image.src = movie.posterUrl;
+    image.alt = `${movie.title} afişi`;
+    image.loading = "lazy";
+
+    //* Adres yanlışsa veya resim silinmişse, kırık resim yerine yedek afiş gösterilir.
+    image.addEventListener("error", () => image.replaceWith(placeholder));
+
+    return image;
+}
+
+//* Yedek afiş için temaya uyan renk tonları: mor, bordo, kiremit,
+//* çelik mavisi, petrol yeşili, kahve.
+const POSTER_HUES = [265, 340, 15, 210, 175, 35];
+
+//* Film adını bu paletteki bir renge çevirir (FNV-1a özet algoritması).
+//* Aynı ad her zaman aynı rengi verir.
+function titleToHue(text) {
+    let hash = 2166136261;
+
+    for (const character of text) {
+        hash ^= character.codePointAt(0);
+        hash = Math.imul(hash, 16777619) >>> 0;
+    }
+
+    return POSTER_HUES[hash % POSTER_HUES.length];
+}
