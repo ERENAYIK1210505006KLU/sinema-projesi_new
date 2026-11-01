@@ -8,9 +8,17 @@
     <title>Sinema Yönetimi — Bilet Satışı</title>
 
     <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="auth.js" defer></script>
     <script src="ticket.js" defer></script>
-    <script src="navigation.js" defer></script>
 </head>
+<!--
+* Bilet satış sayfası. İki şekilde açılabilir:
+*   1) ticket.html               → film seç → seans seç → koltuk seç
+*   2) ticket.html?sessionId=5   → ana sayfadaki "Bilet Al" butonu; koltuklar doğrudan açılır
+-->
 
 <body class="management-page">
     <main class="dashboard-container">
@@ -19,66 +27,58 @@
         <p id="welcome-message">Oturum kontrol ediliyor...</p>
 
         <!--* hidden, oturum kontrolü tamamlanana kadar işlemleri gizler. -->
-        <section id="dashboard-content" hidden>
+        <section id="ticket-content" hidden>
             <nav class="page-navigation" aria-label="Ana menü"></nav>
-            <h2>İşlemler</h2>
-            <!--* Backendden gelen filmleri göstereceğimiz bölümü oluşturur -->
-            <section aria-labelledby="movies-heading">
-                <h3 id="movies-heading">Filmler</h3>
 
-                <!--* movies-message, yükleme ve hata mesajlarını gösterecek. -->
+            <!--* Backendden gelen filmleri göstereceğimiz bölüm -->
+            <section aria-labelledby="movies-heading">
+                <h2 id="movies-heading">1. Film seçin</h2>
+
                 <p id="movies-message" role="status" aria-live="polite"></p>
 
                 <ul id="movies-list"></ul>
             </section>
 
             <section id="sessions-section" aria-labelledby="sessions-heading" hidden>
-                <h3 id="sessions-heading">Seanslar</h3>
+                <h2 id="sessions-heading">2. Seans seçin</h2>
 
                 <p id="sessions-message" role="status" aria-live="polite"></p>
 
-                <ul id="sessions-list"></ul>
+                <ul id="sessions-list" class="simple-list"></ul>
             </section>
 
-            <!--* Seçilen seansın koltuklarını göstereceğimiz bölümdür. -->
-            <!--* Seans seçilene kadar hidden ile gizli kalır. -->
-
+            <!--* Seçilen seansın koltuklarını sinema düzeninde gösterir. -->
             <section id="seats-section" aria-labelledby="seats-heading" hidden>
-                <h3 id="seats-heading">Koltuklar</h3>
+                <h2 id="seats-heading">3. Koltuk seçin</h2>
 
                 <p id="seats-message" role="status" aria-live="polite"></p>
 
-                <div id="seats-container"></div>
+                <!--* Renk açıklaması: boş = yeşil, dolu = kırmızı, seçili = mavi -->
+                <ul class="seat-legend">
+                    <li><span class="legend-box free"></span> Boş</li>
+                    <li><span class="legend-box sold"></span> Dolu</li>
+                    <li><span class="legend-box selected"></span> Seçili</li>
+                </ul>
 
-                <p id="selected-seat-message" role="status" aria-live="polite"></p>
-                <!--
-                * Müşterinin adını almak için bilet satış formu oluşturur.
-                * hidden sayesinde başlangıçta görünmez.
-                -->
+                <div id="seats-container" class="seat-map"></div>
+
+                <p id="selected-seat-message" class="selected-seat" role="status" aria-live="polite"></p>
+
+                <!--* Koltuk seçilince görünen müşteri adı formu -->
                 <form id="ticket-form" hidden>
                     <div class="form-group">
-                        <label for="customer-name">Müşteri adı</label>
+                        <label for="customer-name">Müşteri adı soyadı</label>
                         <input type="text" id="customer-name" name="customerName" autocomplete="name" required>
                     </div>
 
-                    <button type="submit" id="sell-ticket-button">
-                        Bileti sat
-                    </button>
+                    <button type="submit" id="sell-ticket-button">Sat</button>
                 </form>
 
                 <p id="ticket-message" role="status" aria-live="polite"></p>
             </section>
-
-            <!--
-* Satılan biletleri göstereceğimiz alanı oluşturur.
-* Butona basıldığında JavaScript backend'den biletleri isteyecek.
-* Gelen biletler tickets-list içerisine eklenecek.
--->
-
-            <button type="button" id="logout-button">Çıkış yap</button>
         </section>
 
-        <p id="dashboard-message" role="status" aria-live="polite"></p>
+        <p id="page-message" role="status" aria-live="polite"></p>
     </main>
 </body>
 

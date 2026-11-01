@@ -1,187 +1,113 @@
+//* =====================================================================
+//* ticket.js — Bilet satış ekranı
+//* Akış: Film seç → Seans seç → Koltuk seç → Müşteri adı → Sat → success.html
+//* Adreste ?sessionId=5 varsa (ana sayfadaki "Bilet Al"), koltuklar doğrudan açılır.
+//* =====================================================================
+
 const welcomeMessage = document.getElementById("welcome-message");
-const dashboardContent = document.getElementById("dashboard-content");
-const dashboardMessage = document.getElementById("dashboard-message");
+const ticketContent = document.getElementById("ticket-content");
+const pageMessage = document.getElementById("page-message");
 
-async function checkSession() {
-    try {
-        const response = await fetch("/api/auth/me", {
-            credentials: "same-origin",
-            cache: "no-store"
-        });
+const moviesList = document.getElementById("movies-list");
+const moviesMessage = document.getElementById("movies-message");
 
-        if (response.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
+const sessionsSection = document.getElementById("sessions-section");
+const sessionsHeading = document.getElementById("sessions-heading");
+const sessionsMessage = document.getElementById("sessions-message");
+const sessionsList = document.getElementById("sessions-list");
 
-        if (!response.ok) {
-            throw new Error("Oturum kontrolü tamamlanamadı.");
-        }
+const seatsSection = document.getElementById("seats-section");
+const seatsHeading = document.getElementById("seats-heading");
+const seatsMessage = document.getElementById("seats-message");
+const seatsContainer = document.getElementById("seats-container");
+const selectedSeatMessage = document.getElementById("selected-seat-message");
 
-        const user = await response.json();
+const ticketForm = document.getElementById("ticket-form");
+const customerNameInput = document.getElementById("customer-name");
+const sellTicketButton = document.getElementById("sell-ticket-button");
+const ticketMessage = document.getElementById("ticket-message");
 
-        welcomeMessage.textContent = `Hoş geldiniz, ${user.fullName}.`;
-        dashboardContent.hidden = false;
+//* Seçilen koltuğun bilgisi: { sessionId, seatRow, seatNumber }
+let selectedSeat = null;
 
-        await loadMovies();
-    } catch (error) {
-        welcomeMessage.textContent = "Oturum doğrulanamadı.";
-        dashboardMessage.textContent =
-            "Sunucu bağlantısını kontrol edip sayfayı yenileyin.";
-    }
+//* Kullanıcı hızlıca farklı filmlere/seanslara tıklarsa eski isteklerin cevabı
+//* yeni ekranın üstüne yazmasın diye her isteğe sıra numarası veriyoruz.
+//* Cevap geldiğinde numara değişmişse o cevabı yok sayıyoruz.
+let sessionsRequestNumber = 0;
+let seatsRequestNumber = 0;
+
+//* Koltuk seçimini ve satış formunu sıfırlar.
+function resetSeatSelection() {
+    selectedSeat = null;
+    selectedSeatMessage.textContent = "";
+    ticketForm.hidden = true;
+    ticketForm.reset();
+    ticketMessage.textContent = "";
 }
 
-// Çıkış butonu basılırsa backende post isteği atacak
-// başarıllı çıkışta giriş sayfasını açaçcak
-const logoutButton = document.getElementById("logout-button");
-
-logoutButton.addEventListener("click", async function () {
-    logoutButton.disabled = true;
-    dashboardMessage.textContent = "Çıkış yapılıyor...";
-
-    try {
-        const response = await fetch("/api/auth/logout", {
-            method: "POST",
-            credentials: "same-origin"
-        });
-
-        if (response.ok || response.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
-
-        dashboardMessage.textContent =
-            "Çıkış yapılamadı. Lütfen tekrar deneyin.";
-    } catch (error) {
-        dashboardMessage.textContent =
-            "Sunucuya ulaşılamadı. Lütfen tekrar deneyin.";
-    } finally {
-        logoutButton.disabled = false;
-    }
-});
-checkSession();
-
+// ---------------------------------------------------------------------
+// 1) FİLMLER
+// ---------------------------------------------------------------------
 async function loadMovies() {
-    const moviesList = document.getElementById("movies-list");
-    const moviesMessage = document.getElementById("movies-message");
-
     moviesList.replaceChildren();
     moviesMessage.textContent = "Filmler yükleniyor...";
 
-    try {
-        // GET /api/movies isteğiyle backendden film listesini alır.
-        const response = await fetch("/api/movies", {
-            credentials: "same-origin",
-            cache: "no-store"
-        });
+    const movies = await api.getMovies();
 
-        if (response.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
-
-        if (!response.ok) {
-            throw new Error("Filmler alınamadı.");
-        }
-
-        const movies = await response.json();
-
-        if (movies.length === 0) {
-            moviesMessage.textContent = "Henüz film eklenmemiş.";
-            return;
-        }
-        // Her film için başlık, tür ve süre bilgisi ile bir buton oluşturur.
-        // Butona basıldığında o filme ait id ve title bilgilerini kullanır.
-        for (const movie of movies) {
-            const item = document.createElement("li");
-
-            const title = document.createElement("h4");
-            title.textContent = movie.title;
-
-            const details = document.createElement("p");
-            details.textContent =
-                `${movie.genre} — ${movie.durationMinutes} dakika`;
-
-            const sessionsButton = document.createElement("button");
-            sessionsButton.type = "button";
-            sessionsButton.textContent = "Seansları göster";
-
-            // Butonun ait olduğu filmi loadSessions fonksiyonuna gönderir.
-            sessionsButton.addEventListener("click", function () {
-                loadSessions(movie);
-            });
-
-            item.append(title, details, sessionsButton);
-            moviesList.appendChild(item);
-        }
-
-
-        moviesMessage.textContent = `${movies.length} film listelendi.`;
-    } catch (error) {
-        moviesMessage.textContent =
-            "Filmler yüklenemedi. Lütfen sayfayı yenileyin.";
+    if (movies.length === 0) {
+        moviesMessage.textContent = "Henüz film eklenmemiş.";
+        return;
     }
-}
-let sessionsRequestNumber = 0;
 
+    // Her film için başlık, tür ve süre bilgisi ile bir buton oluşturur.
+    for (const movie of movies) {
+        const item = document.createElement("li");
+
+        const title = document.createElement("h3");
+        title.textContent = movie.title;
+
+        const details = document.createElement("p");
+        details.textContent = `${movie.genre} — ${movie.durationMinutes} dakika`;
+
+        const sessionsButton = document.createElement("button");
+        sessionsButton.type = "button";
+        sessionsButton.textContent = "Seansları göster";
+        sessionsButton.addEventListener("click", () => loadSessions(movie));
+
+        item.append(title, details, sessionsButton);
+        moviesList.appendChild(item);
+    }
+
+    moviesMessage.textContent = `${movies.length} film listelendi.`;
+}
+
+// ---------------------------------------------------------------------
+// 2) SEANSLAR
+// ---------------------------------------------------------------------
 async function loadSessions(movie) {
     const requestNumber = ++sessionsRequestNumber;
-    //* Başka film seçildiğinde önceki seansın koltuklarını gizler ve temizler.
+
+    //* Başka film seçildiğinde önceki seansın koltuklarını gizler.
     seatsRequestNumber++;
-    selectedSeat = null;
-    document.getElementById("ticket-form").hidden = true;
-    document.getElementById("ticket-form").reset();
-    document.getElementById("ticket-message").textContent = "";
-
-    document.getElementById("seats-section").hidden = true;
-    document.getElementById("seats-container").replaceChildren();
-    document.getElementById("selected-seat-message").textContent = "";
-
-    const sessionsSection = document.getElementById("sessions-section");
-    const sessionsHeading = document.getElementById("sessions-heading");
-    const sessionsMessage = document.getElementById("sessions-message");
-    const sessionsList = document.getElementById("sessions-list");
+    seatsSection.hidden = true;
+    resetSeatSelection();
 
     sessionsSection.hidden = false;
-    sessionsHeading.textContent = `${movie.title} — Seanslar`;
+    sessionsHeading.textContent = `2. Seans seçin — ${movie.title}`;
     sessionsMessage.textContent = "Seanslar yükleniyor...";
     sessionsList.replaceChildren();
 
     try {
-        //* GET /api/sessions ile kayıtlı seansları backendden alır.
-        const response = await fetch("/api/sessions", {
-            credentials: "same-origin",
-            cache: "no-store"
-        });
+        const sessions = await api.getSessions();
 
         if (requestNumber !== sessionsRequestNumber) {
             return;
         }
 
-        if (response.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
-
-        if (!response.ok) {
-            throw new Error("Seanslar alınamadı.");
-        }
-
-        const sessions = await response.json();
-
-        if (requestNumber !== sessionsRequestNumber) {
-            return;
-        }
-
-        // Şu anki tarih ve saati alır.
-        // Yalnızca seçilen filme ait ve başlangıç zamanı gelecekte olan seansları seçer.
-        // Geçmiş veya başlamış seanslar satış listesinde gösterilmez.
+        //* Yalnızca seçilen filme ait ve henüz başlamamış seansları gösterir.
         const now = new Date();
-
-        const movieSessions = sessions.filter(function (session) {
-            return session.movieId === movie.id &&
-                new Date(session.startTime) > now;
-        });
+        const movieSessions = sessions.filter(session =>
+            session.movieId === movie.id && new Date(session.startTime) > now);
 
         if (movieSessions.length === 0) {
             sessionsMessage.textContent =
@@ -189,290 +115,242 @@ async function loadSessions(movie) {
             return;
         }
 
-        movieSessions.sort(function (first, second) {
-            return new Date(first.startTime) - new Date(second.startTime);
-        });
-
         for (const session of movieSessions) {
             const item = document.createElement("li");
 
-            const startTime = new Date(session.startTime)
-                .toLocaleString("tr-TR", {
-                    dateStyle: "short",
-                    timeStyle: "short"
-                });
-
-            const price = new Intl.NumberFormat("tr-TR", {
-                style: "currency",
-                currency: "TRY"
-            }).format(session.price);
-
-            // Seansın salon, tarih, saat ve fiyat bilgisini bir paragrafta gösterir.
-            // Her seansa ayrı bir Koltukları göster butonu ekler.
-            // Butona basıldığında ilgili seansın numarasını ekranda gösterir.
-            const details = document.createElement("p");
+            const details = document.createElement("span");
             details.textContent =
-                `${session.hallName} — ${startTime} — ${price}`;
+                `${session.hallName} — ${formatDateTime(session.startTime)} — ` +
+                formatPrice(session.price);
 
             const seatsButton = document.createElement("button");
             seatsButton.type = "button";
+            seatsButton.className = "small-button";
             seatsButton.textContent = "Koltukları göster";
-
-
-            seatsButton.addEventListener("click", function () {
-                loadSeats(session, movie);
-            });
+            seatsButton.addEventListener("click", () => loadSeats(session));
 
             item.append(details, seatsButton);
             sessionsList.appendChild(item);
         }
 
-        sessionsMessage.textContent =
-            `${movieSessions.length} seans listelendi.`;
+        sessionsMessage.textContent = `${movieSessions.length} seans listelendi.`;
+        sessionsSection.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
-        if (requestNumber !== sessionsRequestNumber) {
-            return;
+        if (requestNumber === sessionsRequestNumber) {
+            sessionsMessage.textContent = error.message;
         }
-
-        sessionsMessage.textContent =
-            "Seanslar yüklenemedi. Lütfen tekrar film seçin.";
     }
 }
-let seatsRequestNumber = 0;
 
-//* Seçilen seansın ve koltuğun bilgisini saklar
-//* Film veya seans değiştipğinde önceki koltuk seçim formunu gizliyoruz.
-let selectedSeat = null;
-document.getElementById("ticket-form").hidden = true;
-document.getElementById("ticket-form").reset();
-document.getElementById("ticket-message").textContent = "";
-
-async function loadSeats(session, movie) {
+// ---------------------------------------------------------------------
+// 3) KOLTUKLAR
+// ---------------------------------------------------------------------
+//* session: { id, movieTitle, hallName, startTime, price }
+async function loadSeats(session) {
     const requestNumber = ++seatsRequestNumber;
-    selectedSeat = null;
-
-    const seatsSection = document.getElementById("seats-section");
-    const seatsHeading = document.getElementById("seats-heading");
-    const seatsMessage = document.getElementById("seats-message");
-    const seatsContainer = document.getElementById("seats-container");
-    const selectedSeatMessage =
-        document.getElementById("selected-seat-message");
+    resetSeatSelection();
 
     seatsSection.hidden = false;
     seatsHeading.textContent =
-        `${movie.title} — ${session.hallName} — Koltuklar`;
-
+        `3. Koltuk seçin — ${session.movieTitle} — ${session.hallName} — ` +
+        `${formatDateTime(session.startTime)} — ${formatPrice(session.price)}`;
     seatsMessage.textContent = "Koltuklar yükleniyor...";
     seatsContainer.replaceChildren();
-    selectedSeatMessage.textContent = "";
 
     try {
-        // Seans numarasıyla koltuk sorgulama adresine istek gönderir.
-        const response = await fetch(
-            `/api/sessions/${session.id}/seats`,
-            {
-                credentials: "same-origin",
-                cache: "no-store"
-            }
-        );
+        const seats = await api.getSeats(session.id);
 
         if (requestNumber !== seatsRequestNumber) {
             return;
         }
 
-        if (response.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
-
-        if (response.status === 404) {
-            seatsMessage.textContent = "Seans bulunamadı.";
-            return;
-        }
-
-        if (!response.ok) {
-            throw new Error("Koltuklar alınamadı.");
-        }
-
-        const seats = await response.json();
-
-        if (requestNumber !== seatsRequestNumber) {
-            return;
-        }
-
-        if (seats.length === 0) {
-            seatsMessage.textContent = "Bu seansa ait koltuk bulunamadı.";
-            return;
-        }
-
-        //* Her koltuk için A1, A2 gibi etiketli bir buton oluşturur.
-        //* Koltukları önce sıra harfine, sonra koltuk numarasına göre sıralar.
-        //* Salondaki bir sırada kaç koltuk olduğunu bulur.
-        //* Görünümdeki sütun sayısını salonun koltuk sayısına göre ayarlar.
-        //* Örneğin her sırada 8 koltuk varsa 8 sütun oluşturur.
-        seats.sort(function (firstSeat, secondSeat) {
-            const rowComparison =
-                firstSeat.seatRow.localeCompare(secondSeat.seatRow);
-
-            if (rowComparison !== 0) {
-                return rowComparison;
-            }
-
-            return firstSeat.seatNumber - secondSeat.seatNumber;
-        });
-
-        const seatsPerRow = Math.max(
-            ...seats.map(seat => seat.seatNumber)
-        );
-
-        seatsContainer.style.gridTemplateColumns =
-            `repeat(${seatsPerRow}, 56px)`;
-        for (const seat of seats) {
-            const seatButton = document.createElement("button");
-
-            seatButton.type = "button";
-            seatButton.className = "seat-button";
-            seatButton.textContent =
-                `${seat.seatRow}${seat.seatNumber}`;
-
-            seatButton.disabled = seat.isSold;
-            seatButton.setAttribute(
-                "aria-label",
-                `${seat.seatRow}${seat.seatNumber} — ${seat.isSold ? "Dolu" : "Boş"
-                }`
-            );
-
-            //* Satılmış koltukları devre dışı bırakır ve sold sınıfını ekler.
-            if (seat.isSold) {
-                seatButton.classList.add("sold");
-            }
-
-
-            seatButton.setAttribute("aria-pressed", "false");
-
-            //* Yalnızca boş koltuklara seçim işlemi ekler.
-            //* Yeni seçilen butona selected sınıfını ekler.
-            //* Seans numarası, sıra harfi ve koltuk numarasını selectedSeat içinde saklar.
-            if (!seat.isSold) {
-                seatButton.addEventListener("click", function () {
-                    const previousButton =
-                        seatsContainer.querySelector(".seat-button.selected");
-
-                    if (previousButton) {
-                        previousButton.classList.remove("selected");
-                        previousButton.setAttribute("aria-pressed", "false");
-                    }
-
-                    seatButton.classList.add("selected");
-                    seatButton.setAttribute("aria-pressed", "true");
-
-                    selectedSeat = {
-                        sessionId: session.id,
-                        seatRow: seat.seatRow,
-                        seatNumber: seat.seatNumber
-                    };
-
-                    selectedSeatMessage.textContent =
-                        `Seçilen koltuk: ${seat.seatRow}${seat.seatNumber}`;
-                    //* Koltuk seçilince müşteri adı ve satış butonunu gösterir.
-                    //* Önceki satış mesajını temizler.
-                    document.getElementById("ticket-form").hidden = false;
-                    document.getElementById("ticket-message").textContent = "";
-                });
-            }
-            seatsContainer.appendChild(seatButton);
-        }
+        renderSeatMap(session, seats);
 
         const soldCount = seats.filter(seat => seat.isSold).length;
-
-        // Boş ve dolu koltuk sayılarını ekranda gösterir.
         seatsMessage.textContent =
             `${seats.length - soldCount} boş, ${soldCount} dolu koltuk.`;
-    } catch (error) {
-        if (requestNumber !== seatsRequestNumber) {
-            return;
-        }
 
-        seatsMessage.textContent =
-            "Koltuklar yüklenemedi. Lütfen tekrar seans seçin.";
+        seatsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+        if (requestNumber === seatsRequestNumber) {
+            seatsMessage.textContent = error.message;
+        }
     }
 }
 
+//* Koltukları sinema düzeninde çizer:
+//*
+//*        1  2  3  4  5  6  7  8      ← üstte sütun (koltuk) numaraları
+//*    A   □  □  ■  ■  □  □  □  □      ← solda sıra harfi
+//*    B   □  □  □  □  □  □  □  □
+//*        [        PERDE        ]     ← en altta perde
+//*
+//* CSS grid kullanıyoruz: ilk sütun sıra harfleri için, kalan sütunlar koltuklar için.
+function renderSeatMap(session, seats) {
+    seatsContainer.replaceChildren();
 
-const ticketForm = document.getElementById("ticket-form");
-const ticketMessage = document.getElementById("ticket-message");
-const sellTicketButton = document.getElementById("sell-ticket-button");
+    //* Backend'den gelen listeden sıra harflerini (A, B, C...) ve
+    //* bir sıradaki koltuk sayısını buluyoruz.
+    const rowLetters = [...new Set(seats.map(seat => seat.seatRow))].sort();
+    const seatsPerRow = Math.max(...seats.map(seat => seat.seatNumber));
 
-ticketForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+    seatsContainer.style.gridTemplateColumns =
+        `var(--row-label-width) repeat(${seatsPerRow}, var(--seat-size))`;
 
-    if (sellTicketButton.disabled) {
-        return;
+    // --- Üst satır: sol köşe boş + 1, 2, 3 ... numaraları
+    seatsContainer.appendChild(document.createElement("span"));
+
+    for (let number = 1; number <= seatsPerRow; number++) {
+        const columnLabel = document.createElement("span");
+        columnLabel.className = "seat-col-label";
+        columnLabel.textContent = number;
+        seatsContainer.appendChild(columnLabel);
     }
+
+    // --- Her sıra: solda harf + o sıranın koltukları
+    for (const rowLetter of rowLetters) {
+        const rowLabel = document.createElement("span");
+        rowLabel.className = "seat-row-label";
+        rowLabel.textContent = rowLetter;
+        seatsContainer.appendChild(rowLabel);
+
+        const rowSeats = seats
+            .filter(seat => seat.seatRow === rowLetter)
+            .sort((first, second) => first.seatNumber - second.seatNumber);
+
+        for (const seat of rowSeats) {
+            seatsContainer.appendChild(createSeatButton(session, seat));
+        }
+    }
+
+    // --- En alt: perde (tüm sütunları kaplar)
+    const screen = document.createElement("div");
+    screen.className = "screen";
+    screen.textContent = "PERDE";
+    screen.style.gridColumn = "1 / -1";
+    seatsContainer.appendChild(screen);
+}
+
+//* Tek bir koltuk butonu oluşturur.
+//* Dolu koltuk: kırmızı ve tıklanamaz. Boş koltuk: yeşil, tıklanınca mavi (seçili) olur.
+function createSeatButton(session, seat) {
+    const label = seatLabel(seat.seatRow, seat.seatNumber);
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "seat-button";
+    button.textContent = seat.seatNumber;
+    button.title = label;
+    button.setAttribute("aria-label", `${label} — ${seat.isSold ? "Dolu" : "Boş"}`);
+
+    if (seat.isSold) {
+        button.classList.add("sold");
+        button.disabled = true;
+        return button;
+    }
+
+    button.setAttribute("aria-pressed", "false");
+
+    button.addEventListener("click", () => {
+        const previous = seatsContainer.querySelector(".seat-button.selected");
+
+        if (previous) {
+            previous.classList.remove("selected");
+            previous.setAttribute("aria-pressed", "false");
+        }
+
+        button.classList.add("selected");
+        button.setAttribute("aria-pressed", "true");
+
+        selectedSeat = {
+            sessionId: session.id,
+            seatRow: seat.seatRow,
+            seatNumber: seat.seatNumber,
+            session: session
+        };
+
+        //* Dokümandaki "Seçilen koltuk: C5" yazısı
+        selectedSeatMessage.textContent = `Seçilen koltuk: ${label}`;
+        ticketForm.hidden = false;
+        ticketMessage.textContent = "";
+        customerNameInput.focus();
+    });
+
+    return button;
+}
+
+// ---------------------------------------------------------------------
+// 4) SATIŞ
+// ---------------------------------------------------------------------
+//* POST /api/tickets ile bileti satar; başarılıysa success.html'e geçer.
+//* Satan kullanıcının numarasını göndermiyoruz: backend onu oturum çerezinden alır.
+ticketForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
     if (!selectedSeat) {
         ticketMessage.textContent = "Önce boş bir koltuk seçiniz.";
         return;
     }
 
-    const customerName =
-        document.getElementById("customer-name").value.trim();
+    const customerName = customerNameInput.value.trim();
 
     if (!customerName) {
         ticketMessage.textContent = "Müşteri adını giriniz.";
         return;
     }
 
-    const seatToSell = { ...selectedSeat };
-    const currentSeatsRequest = seatsRequestNumber;
+    const seatToSell = selectedSeat;
 
     sellTicketButton.disabled = true;
     ticketMessage.textContent = "Bilet satılıyor...";
 
     try {
-        //* Bilgileri POST isteğiyle backend'deki bilet satış adresine gönderir.
-        const response = await fetch("/api/tickets", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            credentials: "same-origin",
-            body: JSON.stringify({
-                sessionId: seatToSell.sessionId,
-                seatRow: seatToSell.seatRow,
-                seatNumber: seatToSell.seatNumber,
-                customerName: customerName
-            })
+        const ticket = await api.sellTicket({
+            sessionId: seatToSell.sessionId,
+            seatRow: seatToSell.seatRow,
+            seatNumber: seatToSell.seatNumber,
+            customerName: customerName
         });
 
-        if (response.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            if (currentSeatsRequest !== seatsRequestNumber) {
-                return;
-            }
-
-            ticketMessage.textContent =
-                result.message || "Bilet satışı yapılamadı.";
-
-            return;
-        }
-
         window.location.assign(
-            `/success.html?ticketId=${encodeURIComponent(result.id)}`
-        );
-    } catch {
-        if (currentSeatsRequest === seatsRequestNumber) {
-            ticketMessage.textContent =
-                "Satış sonucu alınamadı. Tekrar denemeden önce “Koltukları göster” butonuyla koltuk durumunu kontrol ediniz.";
-        }
+            `/success.html?ticketId=${encodeURIComponent(ticket.id)}`);
+    } catch (error) {
+        //* Örneğin "Bu koltuk dolu." — başka bir görevli aynı anda satmış olabilir.
+        //* Koltuk haritasını yenileyip güncel durumu gösteriyoruz.
+        await loadSeats(seatToSell.session);
+        ticketMessage.textContent = error.message;
     } finally {
         sellTicketButton.disabled = false;
     }
 });
 
+// ---------------------------------------------------------------------
+// SAYFA AÇILIŞI
+// ---------------------------------------------------------------------
+async function initializeTicketPage() {
+    try {
+        const user = await requireSession();
+
+        if (!user) {
+            return;
+        }
+
+        welcomeMessage.textContent = `Hoş geldiniz, ${user.fullName}.`;
+        ticketContent.hidden = false;
+
+        await loadMovies();
+
+        //* ticket.html?sessionId=5 ile gelindiyse o seansın koltuklarını açar.
+        const sessionId = Number(
+            new URLSearchParams(window.location.search).get("sessionId"));
+
+        if (Number.isInteger(sessionId) && sessionId > 0) {
+            const session = await api.getSession(sessionId);
+            await loadSeats(session);
+        }
+    } catch (error) {
+        pageMessage.textContent = error.message;
+    }
+}
+
+initializeTicketPage();
