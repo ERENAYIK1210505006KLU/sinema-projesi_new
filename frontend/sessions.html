@@ -27,66 +27,70 @@
 
         <p id="welcome-message">Oturum kontrol ediliyor...</p>
 
-        <section id="sessions-content" hidden>
-            <nav class="page-navigation" aria-label="Ana menü"></nav>
+        <section id="sessions-content" class="split" hidden>
+            <section class="panel">
 
-            <h2>Yeni seans oluştur</h2>
+                <h2>Yeni seans oluştur</h2>
 
-            <form id="session-form">
-                <div class="form-group">
-                    <label for="session-movie">Film</label>
-                    <select id="session-movie" required disabled>
-                        <option value="">Filmler yükleniyor...</option>
-                    </select>
-                </div>
+                <form id="session-form">
+                    <div class="form-group">
+                        <label for="session-movie">Film</label>
+                        <select id="session-movie" required disabled>
+                            <option value="">Filmler yükleniyor...</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label for="session-hall">Salon</label>
-                    <select id="session-hall" required disabled>
-                        <option value="">Salonlar yükleniyor...</option>
-                    </select>
-                </div>
+                    <div class="form-group">
+                        <label for="session-hall">Salon</label>
+                        <select id="session-hall" required disabled>
+                            <option value="">Salonlar yükleniyor...</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label for="session-start-time">
-                        Başlangıç tarihi ve saati
-                    </label>
-                    <input type="datetime-local" id="session-start-time" required>
-                </div>
+                    <div class="form-group">
+                        <label for="session-start-time">
+                            Başlangıç tarihi ve saati
+                        </label>
+                        <input type="datetime-local" id="session-start-time" required>
+                    </div>
 
-                <div class="form-group">
-                    <label for="session-price">Bilet fiyatı (TL)</label>
-                    <input type="number" id="session-price" min="0.01" step="0.01" required>
-                </div>
+                    <div class="form-group">
+                        <label for="session-price">Bilet fiyatı (TL)</label>
+                        <input type="number" id="session-price" min="0.01" step="0.01" required>
+                    </div>
 
-                <button type="submit" id="save-session-button" disabled>
-                    Seansı kaydet
-                </button>
-            </form>
+                    <button type="submit" id="save-session-button" disabled>
+                        Seansı kaydet
+                    </button>
+                </form>
 
-            <p id="session-form-message" role="status" aria-live="polite"></p>
+                <p id="session-form-message" role="status" aria-live="polite"></p>
+            </section>
 
-            <h2>Seanslar</h2>
-            <!--
-                * Seansları belirli bir tarihe göre listelemek için tarih alanı oluşturur.
-                * Tüm seansları göster butonu tarih filtresini temizler.
-            -->
-            <form id="session-filter-form">
-                <div class="form-group">
-                    <label for="session-filter-date">Seans tarihi</label>
-                    <input type="date" id="session-filter-date">
-                </div>
+            <section>
 
-                <button type="submit">Seansları filtrele</button>
+                <h2>Seanslar</h2>
+                <!--
+                    * Seansları belirli bir tarihe göre listelemek için tarih alanı oluşturur.
+                    * Tüm seansları göster butonu tarih filtresini temizler.
+                -->
+                <form id="session-filter-form" class="inline-form">
+                    <div class="form-group">
+                        <label for="session-filter-date">Seans tarihi</label>
+                        <input type="date" id="session-filter-date">
+                    </div>
 
-                <button type="button" id="clear-session-filter">
-                    Tüm seansları göster
-                </button>
-            </form>
+                    <button type="submit" class="secondary">Filtrele</button>
 
-            <p id="sessions-message" role="status" aria-live="polite"></p>
+                    <button type="button" id="clear-session-filter" class="secondary">
+                        Tüm seansları göster
+                    </button>
+                </form>
 
-            <ul id="sessions-list"></ul>
+                <p id="sessions-message" role="status" aria-live="polite"></p>
+
+                <ul id="sessions-list"></ul>
+            </section>
         </section>
 
         <p id="page-message" role="status" aria-live="polite"></p>

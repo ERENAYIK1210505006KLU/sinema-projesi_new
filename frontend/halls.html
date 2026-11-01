@@ -27,41 +27,45 @@
 
         <p id="welcome-message">Oturum kontrol ediliyor...</p>
 
-        <section id="halls-content" hidden>
-           <nav class="page-navigation" aria-label="Ana menü"></nav>
+        <section id="halls-content" class="split" hidden>
+            <section class="panel">
 
-            <h2>Yeni salon ekle</h2>
+                <h2>Yeni salon ekle</h2>
 
-            <form id="hall-form">
-                <div class="form-group">
-                    <label for="hall-name">Salon adı</label>
-                    <input type="text" id="hall-name" required>
-                </div>
+                <form id="hall-form">
+                    <div class="form-group">
+                        <label for="hall-name">Salon adı</label>
+                        <input type="text" id="hall-name" required>
+                    </div>
 
-                <div class="form-group">
-                    <label for="hall-row-count">Sıra sayısı</label>
-                    <input type="number" id="hall-row-count" min="1" max="26" step="1" required>
-                </div>
+                    <div class="form-group">
+                        <label for="hall-row-count">Sıra sayısı</label>
+                        <input type="number" id="hall-row-count" min="1" max="26" step="1" required>
+                    </div>
 
-                <div class="form-group">
-                    <label for="hall-seats-per-row">
-                        Her sıradaki koltuk sayısı
-                    </label>
-                    <input type="number" id="hall-seats-per-row" min="1" step="1" required>
-                </div>
+                    <div class="form-group">
+                        <label for="hall-seats-per-row">
+                            Her sıradaki koltuk sayısı
+                        </label>
+                        <input type="number" id="hall-seats-per-row" min="1" step="1" required>
+                    </div>
 
-                <button type="submit" id="save-hall-button">
-                    Salonu kaydet
-                </button>
-            </form>
+                    <button type="submit" id="save-hall-button">
+                        Salonu kaydet
+                    </button>
+                </form>
 
-            <p id="hall-form-message" role="status" aria-live="polite"></p>
+                <p id="hall-form-message" role="status" aria-live="polite"></p>
+            </section>
 
-            <h2>Salonlar</h2>
+            <section>
 
-            <p id="halls-message" role="status" aria-live="polite"></p>
+                <h2>Salonlar</h2>
 
-            <ul id="halls-list"></ul>
+                <p id="halls-message" role="status" aria-live="polite"></p>
+
+                <ul id="halls-list"></ul>
+            </section>
         </section>
 
         <p id="page-message" role="status" aria-live="polite"></p>

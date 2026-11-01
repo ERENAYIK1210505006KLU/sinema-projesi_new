@@ -14,19 +14,28 @@ const menuPages = [
     { file: "report.html", title: "Rapor" }
 ];
 
-//* Sayfadaki <nav class="page-navigation"> içine menü bağlantılarını ekler.
-//* Açık olan sayfanın bağlantısını aria-current ile işaretler (CSS mavi gösterir).
+//* Sayfanın soluna yan menüyü (<aside class="sidebar">) ekler:
+//*   üstte uygulama adı, ortada sayfa bağlantıları, altta kullanıcı alanı.
+//* Açık olan sayfanın bağlantısını aria-current ile işaretler (CSS vurgular).
 function buildNavigation() {
-    const navigation = document.querySelector(".page-navigation");
-
-    if (!navigation) {
+    if (document.querySelector(".sidebar")) {
         return;
     }
 
+    const sidebar = document.createElement("aside");
+    sidebar.className = "sidebar";
+
+    const brand = document.createElement("a");
+    brand.className = "sidebar-brand";
+    brand.href = "index.html";
+    brand.textContent = "Sinema Gişesi";
+
+    const navigation = document.createElement("nav");
+    navigation.className = "sidebar-nav";
+    navigation.setAttribute("aria-label", "Ana menü");
+
     //* Adres "/" ise ana sayfadayız demektir.
     const currentPage = window.location.pathname.split("/").pop() || "index.html";
-
-    navigation.replaceChildren();
 
     for (const page of menuPages) {
         const link = document.createElement("a");
@@ -40,19 +49,23 @@ function buildNavigation() {
 
         navigation.appendChild(link);
     }
+
+    //* Kullanıcı adı ve Çıkış butonu oturum doğrulanınca buraya eklenir.
+    const userArea = document.createElement("div");
+    userArea.className = "sidebar-user";
+
+    sidebar.append(brand, navigation, userArea);
+    document.body.prepend(sidebar);
 }
 
-//* Giriş yapan kullanıcının adını ve "Çıkış" butonunu menünün sağına ekler.
+//* Giriş yapan kullanıcının adını ve "Çıkış" butonunu yan menünün altına ekler.
 //* (Dokümandaki "Menüde kullanıcının adı ve Çıkış butonu görünsün" maddesi.)
 function showUserInMenu(user) {
-    const navigation = document.querySelector(".page-navigation");
+    const userArea = document.querySelector(".sidebar-user");
 
-    if (!navigation || navigation.querySelector(".user-menu")) {
+    if (!userArea || userArea.childElementCount > 0) {
         return;
     }
-
-    const userMenu = document.createElement("div");
-    userMenu.className = "user-menu";
 
     const userName = document.createElement("span");
     userName.className = "user-name";
@@ -68,8 +81,7 @@ function showUserInMenu(user) {
         await logout();
     });
 
-    userMenu.append(userName, logoutButton);
-    navigation.appendChild(userMenu);
+    userArea.append(userName, logoutButton);
 }
 
 //* requireSession, backend'e mevcut kullanıcıyı sorar (GET /api/auth/me).

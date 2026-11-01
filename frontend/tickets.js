@@ -20,10 +20,10 @@ async function loadTickets() {
             header.className = "ticket-header";
 
             const label = document.createElement("span");
-            label.textContent = "SİNEMA BİLETİ";
+            label.textContent = "Sinema bileti";
 
             const number = document.createElement("span");
-            number.textContent = `No: ${ticket.id}`;
+            number.textContent = `Bilet no ${ticket.id}`;
 
             header.append(label, number);
 
@@ -44,9 +44,9 @@ async function loadTickets() {
             const startTime = formatDateTime(ticket.startTime);
 
             for (const [detailLabel, detailValue] of [
-                ["SALON", ticket.hallName],
-                ["SEANS", startTime],
-                ["FİYAT", formatPrice(ticket.salePrice)]
+                ["Salon", ticket.hallName],
+                ["Seans", startTime],
+                ["Fiyat", formatPrice(ticket.salePrice)]
             ]) {
                 const detail = document.createElement("div");
 
@@ -114,7 +114,7 @@ async function loadTickets() {
 
             const seatTitle = document.createElement("span");
             seatTitle.className = "ticket-label";
-            seatTitle.textContent = "KOLTUK";
+            seatTitle.textContent = "Koltuk";
 
             const seat = document.createElement("strong");
             seat.className = "ticket-seat";

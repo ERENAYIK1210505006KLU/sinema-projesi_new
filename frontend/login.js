@@ -14,14 +14,14 @@ loginForm.addEventListener("submit", async function (event) {
 
     loginButton.disabled = true;
     loginMessage.textContent = "Giriş yapılıyor...";
-    loginMessage.style.color = "#b8c4d6";
+    loginMessage.className = "";
 
     try {
         const user = await api.login(username, password);
 
         loginMessage.textContent =
             `Hoş geldiniz, ${user.fullName}. Giriş başarılı.`;
-        loginMessage.style.color = "#86efac";
+        loginMessage.className = "is-success";
 
         document.getElementById("password").value = "";
 
@@ -40,7 +40,7 @@ loginForm.addEventListener("submit", async function (event) {
                 "Sunucuya ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.";
         }
 
-        loginMessage.style.color = "#fca5a5";
+        loginMessage.className = "is-error";
     }
     // finally, işlem başarılı veya başarısız olsa da butonu yeniden etkinleştirir.
     finally {

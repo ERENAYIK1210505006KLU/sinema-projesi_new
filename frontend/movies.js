@@ -72,8 +72,8 @@ async function loadMovies() {
             //* Kullanıcı onay verirse filmin ID numarasıyla DELETE isteği gönderir.
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
-            deleteButton.textContent = "Filmi sil";
-            deleteButton.style.backgroundColor = "#b91c1c";
+            deleteButton.textContent = "Sil";
+            deleteButton.className = "small-button danger";
 
             deleteButton.addEventListener("click", async function () {
                 const confirmed = window.confirm(
@@ -109,6 +109,7 @@ async function loadMovies() {
             const editButton = document.createElement("button");
             editButton.type = "button";
             editButton.textContent = "Düzenle";
+            editButton.className = "small-button secondary";
 
             editButton.addEventListener("click", function () {
                 const form = document.getElementById("movie-form");
