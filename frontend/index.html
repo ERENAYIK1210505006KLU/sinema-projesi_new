@@ -1,53 +1,55 @@
 <!DOCTYPE html>
-<!-- lang="tr", sayfanın dilinin Türkçe olduğunu belirtir. -->
 <html lang="tr">
+<!--
+* Ana sayfa: bugünün seanslarını film, salon, saat ve fiyat bilgisiyle listeler.
+* Her satırdaki "Bilet Al" butonu, o seansın koltuk ekranını açar (ticket.html?sessionId=...).
+* Giriş yapılmamışsa auth.js kullanıcıyı login.html sayfasına yönlendirir.
+-->
 <head>
     <meta charset="UTF-8">
-
-    <!-- viewport, sayfanın telefon ekranına uyum sağlamasına yardımcı olması için yazdıkk -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sinema Yönetimi — Giriş</title>
+
+    <title>Sinema Yönetimi — Ana Sayfa</title>
 
     <link rel="stylesheet" href="style.css">
 
-<!-- defer, JavaScriptin html okunduktan sonra çalışmasını sağlar. -->
-    <script src="app.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="index.js" defer></script>
 </head>
-<body>
-    <main class="login-container">
 
-        <!-- sayfadaki başlık, form, giriş alanları ve butonu oluşturduk -->
-
+<body class="management-page">
+    <main class="dashboard-container">
         <h1>Sinema Yönetimi</h1>
-        <p>Devam etmek için görevli hesabınızla giriş yapın.</p>
 
-        <form id="login-form">
-            <div class="form-group">
-                <label for="username">Kullanıcı adı</label>
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    autocomplete="username"
-                    required
-                >
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="home-content" hidden>
+            <nav class="page-navigation" aria-label="Ana menü"></nav>
+
+            <h2 id="today-heading">Bugünün seansları</h2>
+
+            <p id="today-message" role="status" aria-live="polite"></p>
+
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Film</th>
+                            <th scope="col">Salon</th>
+                            <th scope="col">Saat</th>
+                            <th scope="col">Fiyat</th>
+                            <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="today-sessions"></tbody>
+                </table>
             </div>
+        </section>
 
-            <div class="form-group">
-                <label for="password">Şifre</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    autocomplete="current-password"
-                    required
-                >
-            </div>
-
-            <button type="submit">Giriş yap</button>
-
-            <p id="login-message" role="status" aria-live="polite"></p>
-        </form>
+        <p id="page-message" role="status" aria-live="polite"></p>
     </main>
 </body>
+
 </html>
