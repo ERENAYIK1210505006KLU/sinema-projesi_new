@@ -50,9 +50,10 @@ function seatLabel(seatRow, seatNumber) {
 //* posterUrl varsa resmi gösterir; yoksa (veya resim açılamazsa)
 //* film adının yazdığı renkli bir "afiş" gösterir.
 //* Renk, film adından hesaplanır: aynı film hep aynı renkte görünür.
-function createPosterElement(movie) {
+//* extraClass verilirse (ör. "session-poster") hem resme hem yedek afişe eklenir.
+function createPosterElement(movie, extraClass = "") {
     const placeholder = document.createElement("div");
-    placeholder.className = "poster poster-placeholder";
+    placeholder.className = `poster poster-placeholder ${extraClass}`.trim();
     placeholder.textContent = movie.title || "Afiş";
     placeholder.style.setProperty("--poster-hue", titleToHue(movie.title || ""));
     placeholder.setAttribute("aria-hidden", "true");
@@ -62,7 +63,7 @@ function createPosterElement(movie) {
     }
 
     const image = document.createElement("img");
-    image.className = "poster";
+    image.className = `poster ${extraClass}`.trim();
     image.src = movie.posterUrl;
     image.alt = `${movie.title} afişi`;
     image.loading = "lazy";
@@ -88,4 +89,63 @@ function titleToHue(text) {
     }
 
     return POSTER_HUES[hash % POSTER_HUES.length];
+}
+
+//* Salonun küçük koltuk planını çizer: her nokta bir koltuk, altta perde çizgisi.
+//* Salon listesinde ve salon formundaki önizlemede kullanılır.
+function createHallMap(rowCount, seatsPerRow) {
+    const map = document.createElement("div");
+    map.className = "hall-map";
+    map.setAttribute("aria-hidden", "true");
+
+    //* Plan her salonda aynı kutuya (yaklaşık 100×70 px) sığsın diye
+    //* nokta boyutunu sıra ve koltuk sayısına göre hesaplıyoruz.
+    const cell = Math.min(100 / seatsPerRow, 70 / rowCount, 14);
+    const seats = document.createElement("div");
+    seats.className = "hall-map-seats";
+    seats.style.gridTemplateColumns = `repeat(${seatsPerRow}, ${cell * 0.7}px)`;
+    seats.style.gap = `${cell * 0.3}px`;
+
+    for (let index = 0; index < rowCount * seatsPerRow; index++) {
+        seats.appendChild(document.createElement("span"));
+    }
+
+    const screen = document.createElement("div");
+    screen.className = "hall-map-screen";
+
+    map.append(seats, screen);
+    return map;
+}
+
+//* "2026-11-02T20:00:00" → "2026-11-02" (yerel tarihe göre gün anahtarı)
+function toDateKey(value) {
+    const date = new Date(value);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
+//* Gün başlığı: "Bugün", "Yarın" veya "4 Kasım Çarşamba"
+function formatDayHeading(dateKey) {
+    const date = new Date(`${dateKey}T00:00:00`);
+    const longText = date.toLocaleDateString("tr-TR", {
+        day: "numeric",
+        month: "long",
+        weekday: "long"
+    });
+
+    const today = todayAsDateString();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    if (dateKey === today) {
+        return `Bugün, ${longText}`;
+    }
+
+    if (dateKey === toDateKey(tomorrow)) {
+        return `Yarın, ${longText}`;
+    }
+
+    return longText;
 }

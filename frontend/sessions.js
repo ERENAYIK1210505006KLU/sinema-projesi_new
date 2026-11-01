@@ -19,6 +19,11 @@ const formMessage = document.getElementById("session-form-message");
 
 const sessionsList = document.getElementById("sessions-list");
 const sessionsMessage = document.getElementById("sessions-message");
+const endHint = document.getElementById("session-end-hint");
+
+//* Film numarasından filme ulaşmak için (süre ve afiş bilgisi lazım).
+//* Map, "anahtar → değer" şeklinde hızlı arama yapan bir JavaScript yapısıdır.
+let moviesById = new Map();
 
 function fillSelect(select, items, placeholder, getLabel) {
     select.replaceChildren();
@@ -46,6 +51,8 @@ async function loadFormOptions() {
         api.getHalls()
     ]);
 
+    moviesById = new Map(movies.map(movie => [movie.id, movie]));
+
     fillSelect(
         movieSelect,
         movies,
@@ -69,6 +76,25 @@ async function loadFormOptions() {
     }
 }
 
+//* Seçilen film ve başlangıç saatine göre seansın bitiş saatini gösterir.
+//* Aynı salonda seanslar çakışamadığı için bitiş saatini bilmek işe yarar.
+function updateEndHint() {
+    const movie = moviesById.get(Number(movieSelect.value));
+    const start = new Date(startTimeInput.value);
+
+    if (!movie || Number.isNaN(start.getTime())) {
+        endHint.textContent = "";
+        return;
+    }
+
+    const end = new Date(start.getTime() + movie.durationMinutes * 60000);
+    endHint.textContent =
+        `Bitiş: ${formatTime(end)} (${movie.durationMinutes} dakika)`;
+}
+
+movieSelect.addEventListener("change", updateEndHint);
+startTimeInput.addEventListener("input", updateEndHint);
+
 async function loadSessions() {
     sessionsMessage.textContent = "Seanslar yükleniyor...";
 
@@ -81,70 +107,142 @@ async function loadSessions() {
     const sessions = await api.getSessions(selectedDate);
     sessionsList.replaceChildren();
 
+    //* Seansları güne göre gruplar: { "2026-11-02": [seans, seans], ... }
+    //* Backend seansları zaten saate göre sıralı gönderiyor.
+    const sessionsByDay = new Map();
+
     for (const session of sessions) {
-        const item = document.createElement("li");
+        const dayKey = toDateKey(session.startTime);
 
-        const startTime = formatDateTime(session.startTime);
+        if (!sessionsByDay.has(dayKey)) {
+            sessionsByDay.set(dayKey, []);
+        }
 
-        item.textContent =
-            `${session.movieTitle} — ${session.hallName} — ` +
-            `${startTime} — ${formatPrice(session.price)}`;
+        sessionsByDay.get(dayKey).push(session);
+    }
 
+    for (const [dayKey, daySessions] of sessionsByDay) {
+        const dayItem = document.createElement("li");
+        dayItem.className = "session-day";
 
-        //* Her seansın yanına silme butonu ekler.
-        //* Kullanıcı onaylarsa seçilen seansın ID'siyle DELETE isteği gönderir.
-        //* Başarılı silme sonrasında listeyi yeniler.
-        //* Seansa bilet satılmışsa backend silmeyi reddeder;
-        const deleteButton = document.createElement("button");
-        deleteButton.type = "button";
-        deleteButton.textContent = "Seansı sil";
-        deleteButton.className = "small-button danger";
+        const heading = document.createElement("h3");
+        heading.textContent = formatDayHeading(dayKey);
 
-        deleteButton.addEventListener("click", async () => {
-            const confirmed = window.confirm(
-                `${session.movieTitle} — ${startTime} seansını silmek istiyor musunuz?`
-            );
+        const rows = document.createElement("ul");
+        rows.className = "session-rows";
 
-            if (!confirmed) {
-                return;
-            }
+        for (const session of daySessions) {
+            rows.appendChild(createSessionRow(session));
+        }
 
-            deleteButton.disabled = true;
-
-            try {
-                await api.deleteSession(session.id);
-            } catch (error) {
-                if (error.status === 401) {
-                    window.location.replace("/login.html");
-                    return;
-                }
-
-                sessionsMessage.textContent = error.message;
-                deleteButton.disabled = false;
-                return;
-            }
-
-            try {
-                await loadSessions();
-                sessionsMessage.textContent += " Seans silindi.";
-            } catch (error) {
-                if (error.status === 401) {
-                    window.location.replace("/login.html");
-                    return;
-                }
-
-                sessionsMessage.textContent =
-                    "Seans silindi ancak liste yenilenemedi. Sayfayı yenileyiniz.";
-            }
-        });
-
-        item.appendChild(deleteButton);
-        sessionsList.appendChild(item);
+        dayItem.append(heading, rows);
+        sessionsList.appendChild(dayItem);
     }
 
     sessionsMessage.textContent = sessions.length === 0
-        ? "Henüz seans oluşturulmadı."
+        ? "Bu tarihte seans yok. Soldaki formdan yeni seans ekleyebilirsiniz."
         : `${sessions.length} seans listelendi.`;
+}
+
+//* Tek bir seans satırı:  [20:00–22:15]  [afiş]  Film adı / Salon, fiyat  [Bilet sat] [Sil]
+function createSessionRow(session) {
+    const movie = moviesById.get(session.movieId);
+    const start = new Date(session.startTime);
+    const isPast = start <= new Date();
+
+    const row = document.createElement("li");
+    row.className = isPast ? "session-row is-past" : "session-row";
+
+    // --- Saat aralığı
+    const time = document.createElement("div");
+    time.className = "session-time";
+
+    const startText = document.createElement("strong");
+    startText.textContent = formatTime(start);
+    time.appendChild(startText);
+
+    if (movie) {
+        const end = new Date(start.getTime() + movie.durationMinutes * 60000);
+        const endText = document.createElement("span");
+        endText.textContent = `– ${formatTime(end)}`;
+        time.appendChild(endText);
+    }
+
+    // --- Küçük afiş
+    const poster = createPosterElement({
+        title: session.movieTitle,
+        posterUrl: movie?.posterUrl
+    }, "session-poster");
+
+    // --- Film, salon, fiyat
+    const info = document.createElement("div");
+    info.className = "session-info";
+
+    const title = document.createElement("strong");
+    title.textContent = session.movieTitle;
+
+    const details = document.createElement("span");
+    details.textContent = `${session.hallName}, ${formatPrice(session.price)}`;
+
+    info.append(title, details);
+
+    // --- İşlemler
+    const actions = document.createElement("div");
+    actions.className = "session-actions";
+
+    if (isPast) {
+        const badge = document.createElement("span");
+        badge.className = "session-badge";
+        badge.textContent = "Geçti";
+        actions.appendChild(badge);
+    } else {
+        const sellLink = document.createElement("a");
+        sellLink.className = "button-link small-button";
+        sellLink.href = `ticket.html?sessionId=${session.id}`;
+        sellLink.textContent = "Bilet sat";
+        actions.appendChild(sellLink);
+    }
+
+    //* Silme butonu: kullanıcı onaylarsa DELETE isteği gönderir.
+    //* Seansa bilet satılmışsa backend silmeyi reddeder ve mesajı gösteririz.
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Sil";
+    deleteButton.className = "small-button danger";
+
+    deleteButton.addEventListener("click", async () => {
+        const confirmed = window.confirm(
+            `${session.movieTitle} — ${formatDateTime(session.startTime)} ` +
+            "seansını silmek istiyor musunuz?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        deleteButton.disabled = true;
+
+        try {
+            await api.deleteSession(session.id);
+        } catch (error) {
+            sessionsMessage.textContent = error.message;
+            deleteButton.disabled = false;
+            return;
+        }
+
+        try {
+            await loadSessions();
+            sessionsMessage.textContent += " Seans silindi.";
+        } catch (error) {
+            sessionsMessage.textContent =
+                "Seans silindi ancak liste yenilenemedi. Sayfayı yenileyiniz.";
+        }
+    });
+
+    actions.appendChild(deleteButton);
+
+    row.append(time, poster, info, actions);
+    return row;
 }
 
 async function initializeSessionsPage() {
@@ -232,6 +330,7 @@ sessionForm.addEventListener("submit", async (event) => {
     }
 
     sessionForm.reset();
+    updateEndHint();
     formMessage.textContent = "Seans başarıyla kaydedildi.";
 
     try {

@@ -52,6 +52,8 @@
                             Başlangıç tarihi ve saati
                         </label>
                         <input type="datetime-local" id="session-start-time" required>
+                        <!--* Film ve saat seçilince seansın bitiş saati burada yazar. -->
+                        <p id="session-end-hint" class="field-hint"></p>
                     </div>
 
                     <div class="form-group">
@@ -89,7 +91,7 @@
 
                 <p id="sessions-message" role="status" aria-live="polite"></p>
 
-                <ul id="sessions-list"></ul>
+                <ul id="sessions-list" class="session-days"></ul>
             </section>
         </section>
 

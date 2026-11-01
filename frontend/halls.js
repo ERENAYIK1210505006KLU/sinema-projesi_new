@@ -11,6 +11,37 @@ const hallFormMessage = document.getElementById("hall-form-message");
 
 const hallsList = document.getElementById("halls-list");
 const hallsMessage = document.getElementById("halls-message");
+const hallPreview = document.getElementById("hall-preview");
+
+//* Önizlemede çizilecek en büyük salon (çok büyük sayılarda sayfa yavaşlamasın).
+const MAX_PREVIEW_SEATS = 60;
+
+//* Formdaki sıra ve koltuk sayısına göre salon planını önizler.
+//* Geçerli sayı girilmemişse önizleme alanı boş kalır.
+function updateHallPreview() {
+    const rowCount = Number(rowCountInput.value);
+    const seatsPerRow = Number(seatsPerRowInput.value);
+
+    const isValid =
+        Number.isInteger(rowCount) && rowCount >= 1 && rowCount <= 26 &&
+        Number.isInteger(seatsPerRow) && seatsPerRow >= 1 &&
+        seatsPerRow <= MAX_PREVIEW_SEATS;
+
+    if (!isValid) {
+        hallPreview.replaceChildren();
+        return;
+    }
+
+    const lastRow = String.fromCharCode(64 + rowCount);
+    const summary = document.createElement("p");
+    summary.textContent =
+        `A–${lastRow} sıraları, toplam ${rowCount * seatsPerRow} koltuk`;
+
+    hallPreview.replaceChildren(createHallMap(rowCount, seatsPerRow), summary);
+}
+
+rowCountInput.addEventListener("input", updateHallPreview);
+seatsPerRowInput.addEventListener("input", updateHallPreview);
 
 
 //* GET /api/halls isteğiyle mevcut salonları getirip listeler.
@@ -24,16 +55,29 @@ async function loadHalls() {
 
     hallsList.replaceChildren();
 
+    //* Her salon için bir kart: solda küçük koltuk planı, sağda adı ve kapasitesi.
     for (const hall of halls) {
         const item = document.createElement("li");
+        item.className = "hall-card";
 
         const capacity = hall.rowCount * hall.seatsPerRow;
 
-        item.textContent =
-            `${hall.name} — ${hall.rowCount} sıra — ` +
-            `Her sırada ${hall.seatsPerRow} koltuk — ` +
-            `Toplam ${capacity} koltuk`;
+        const info = document.createElement("div");
+        info.className = "hall-card-info";
 
+        const name = document.createElement("h3");
+        name.textContent = hall.name;
+
+        const layout = document.createElement("p");
+        layout.textContent =
+            `${hall.rowCount} sıra, her sırada ${hall.seatsPerRow} koltuk`;
+
+        const capacityText = document.createElement("strong");
+        capacityText.className = "hall-capacity";
+        capacityText.textContent = `${capacity} koltuk`;
+
+        info.append(name, layout, capacityText);
+        item.append(createHallMap(hall.rowCount, hall.seatsPerRow), info);
         hallsList.appendChild(item);
     }
 
@@ -115,6 +159,7 @@ hallForm.addEventListener("submit", async (event) => {
     }
 
     hallForm.reset();
+    updateHallPreview();
     hallFormMessage.textContent = `"${name}" salonu kaydedildi.`;
 
     try {

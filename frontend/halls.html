@@ -50,6 +50,9 @@
                         <input type="number" id="hall-seats-per-row" min="1" step="1" required>
                     </div>
 
+                    <!--* Sıra ve koltuk sayısı yazıldıkça salonun planı burada çizilir. -->
+                    <div id="hall-preview" class="hall-preview" aria-live="polite"></div>
+
                     <button type="submit" id="save-hall-button">
                         Salonu kaydet
                     </button>
@@ -64,7 +67,7 @@
 
                 <p id="halls-message" role="status" aria-live="polite"></p>
 
-                <ul id="halls-list"></ul>
+                <ul id="halls-list" class="hall-cards"></ul>
             </section>
         </section>
 
