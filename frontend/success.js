@@ -4,9 +4,9 @@ const successMessage = document.getElementById("success-message");
 const ticketDetails = document.getElementById("ticket-details");
 
 /*
-* Sayfanın adresindeki ticketId değerini okur.
-* Bu numarayla backendden biletin bilgilerini ister.
-* Gelen film, müşteri, salon, seans ve koltuk bilgilerini ekrana yazar.
+* Sayfanın adresindeki ticketId değerini okur (success.html?ticketId=12).
+* Bu numarayla GET /api/tickets/{id} isteği gönderip biletin bilgilerini alır.
+* Gelen film, salon, seans, koltuk, müşteri ve fiyat bilgilerini ekrana yazar.
 */
 async function initializeSuccessPage() {
     try {
@@ -27,41 +27,36 @@ async function initializeSuccessPage() {
             return;
         }
 
-        const ticket = await apiRequest(`/api/tickets/${ticketId}`);
+        const ticket = await api.getTicket(ticketId);
 
-        document.getElementById("ticket-number").textContent = ticket.id;
         document.getElementById("ticket-movie-title").textContent = ticket.movieTitle;
-        document.getElementById("ticket-customer").textContent = ticket.customerName;
+        document.getElementById("ticket-number").textContent = ticket.id;
         document.getElementById("ticket-hall").textContent = ticket.hallName;
-
         document.getElementById("ticket-start-time").textContent =
-            new Date(ticket.startTime).toLocaleString("tr-TR", {
-                dateStyle: "short",
-                timeStyle: "short"
-            });
-
+            formatDateTime(ticket.startTime);
         document.getElementById("ticket-seat").textContent =
-            `${ticket.seatRow}${ticket.seatNumber}`;
+            seatLabel(ticket.seatRow, ticket.seatNumber);
+        document.getElementById("ticket-customer").textContent = ticket.customerName;
+        document.getElementById("ticket-price").textContent =
+            formatPrice(ticket.salePrice);
+
+        //* "Yeni Bilet Sat" aynı seansın koltuk ekranını açar;
+        //* aynı seansa art arda bilet satmak hızlı olsun diye.
+        document.getElementById("new-ticket-link").href =
+            `ticket.html?sessionId=${ticket.sessionId}`;
 
         ticketDetails.hidden = false;
-        successMessage.textContent = "Bilet bilgileriniz aşağıda gösterilmektedir.";
+        successMessage.textContent = "Bilet başarıyla satıldı.";
     } catch (error) {
-        if (error.status === 401) {
-            window.location.replace("/index.html");
-            return;
-        }
-
         successMessage.textContent =
             error.message || "Bilet bilgileri yüklenemedi.";
     }
 }
 
-document.getElementById("logout-button").addEventListener("click", async function () {
-    try {
-        await logout();
-    } catch (error) {
-        successMessage.textContent = "Çıkış yapılamadı. Tekrar deneyiniz.";
-    }
+//* Bonus görev: tarayıcının yazdırma penceresini açar.
+//* style.css'teki @media print kuralları menüyü ve butonları kâğıtta gizler.
+document.getElementById("print-button").addEventListener("click", () => {
+    window.print();
 });
 
 initializeSuccessPage();

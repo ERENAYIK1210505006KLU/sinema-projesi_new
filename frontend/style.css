@@ -136,68 +136,121 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
-#logout-button {
-    width: auto;
-    padding: 12px 24px;
-    background: #b91c1c;
-}
-
-#logout-button:hover {
-    background: #991b1b;
-}
-
 @media (max-width: 600px) {
     .dashboard-container {
         padding: 20px;
     }
 }
 
-/** Koltuk butonlarını yan yana dizer; alan dolunca alt satıra geçirir. */
-/** Satılmış koltukları gri gösterir. */
+/* =====================================================================
+   KOLTUK EKRANI (ticket.html)
+   Sinema düzeni: solda sıra harfi, üstte koltuk numarası, altta perde.
+   Renkler dokümana göre: boş = yeşil, dolu = kırmızı, seçili = mavi.
+   ===================================================================== */
 #seats-section {
     margin: 28px 0;
 }
 
-#seats-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+.seat-map {
+    --seat-size: 42px;
+    --row-label-width: 28px;
+    display: grid;
+    gap: 8px;
+    justify-content: start;
+    align-items: center;
+    overflow-x: auto;
     margin-top: 16px;
+    padding: 16px;
+    background: #101827;
+    border: 1px solid #344258;
+    border-radius: 12px;
+}
+
+.seat-col-label,
+.seat-row-label {
+    color: #94a3b8;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
 }
 
 .seat-button {
-    width: 64px;
-    min-height: 48px;
-    padding: 10px;
+    width: var(--seat-size);
+    height: var(--seat-size);
+    padding: 0;
+    border-radius: 8px 8px 4px 4px;
+    background: #15803d;
+    font-size: 13px;
+}
+
+.seat-button:hover {
+    background: #166534;
 }
 
 .seat-button.sold,
 .seat-button.sold:hover {
-    background: #475569;
+    background: #b91c1c;
     opacity: 1;
     cursor: not-allowed;
 }
 
-/** Seçilen boş koltuğu yeşil renkle belirginleştirir. */
 .seat-button.selected,
 .seat-button.selected:hover {
-    background: #166534;
-    outline: 2px solid #86efac;
+    background: #2563eb;
+    outline: 2px solid #93c5fd;
     outline-offset: 2px;
 }
 
-#seats-container {
-    display: grid;
-    gap: 10px;
-    overflow-x: auto;
-    padding: 4px 4px 12px;
-    justify-content: start;
+.screen {
+    margin-top: 16px;
+    padding: 8px;
+    border-top: 4px solid #cbd5e1;
+    border-radius: 50% 50% 0 0 / 12px 12px 0 0;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    text-align: center;
 }
 
-#seats-container .seat-button {
-    width: 56px;
-    min-height: 48px;
+.seat-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #cbd5e1;
+    font-size: 14px;
 }
+
+.seat-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+}
+
+.legend-box.free { background: #15803d; }
+.legend-box.sold { background: #b91c1c; }
+.legend-box.selected { background: #2563eb; }
+
+.selected-seat {
+    font-size: 18px;
+    font-weight: bold;
+    color: #93c5fd;
+}
+
+#ticket-form {
+    max-width: 420px;
+}
+
 /*
 * Biletleri ekran genişliğine göre yan yana veya alt alta dizer.
 * Her bilette ayrı bir başlık ve sağ tarafta koltuk bölümü oluşturur.
@@ -372,4 +425,236 @@ body.management-page {
 
 .management-page #movies-list button + button {
     margin-top: 10px;
+}
+
+/* =====================================================================
+   ORTAK PARÇALAR (menüdeki kullanıcı, butonlar, tablolar)
+   ===================================================================== */
+
+/* margin-left: auto, kullanıcı adını ve Çıkış butonunu menünün sağına iter. */
+.page-navigation {
+    align-items: center;
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.user-name {
+    color: #cbd5e1;
+    font-weight: bold;
+}
+
+.logout-button {
+    width: auto;
+    padding: 10px 16px;
+    background: #b91c1c;
+}
+
+.logout-button:hover {
+    background: #991b1b;
+}
+
+/* Bağlantıyı (<a>) buton gibi gösterir: "Bilet Al", "Ana Sayfa" gibi. */
+.button-link {
+    display: inline-block;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #ffffff;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.button-link:hover {
+    background: #1d4ed8;
+}
+
+.button-link.secondary,
+button.secondary {
+    background: #334155;
+}
+
+.button-link.secondary:hover,
+button.secondary:hover {
+    background: #475569;
+}
+
+.small-button {
+    width: auto;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.small-button.danger {
+    background: #b91c1c;
+}
+
+.small-button.danger:hover {
+    background: #991b1b;
+}
+
+.muted {
+    color: #94a3b8;
+}
+
+/* Ekran okuyucular için görünmeyen başlık */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Liste satırlarında yazı solda, buton sağda */
+.simple-list,
+#sessions-list,
+#halls-list {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.simple-list li,
+#sessions-list li,
+#halls-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #101827;
+    border: 1px solid #344258;
+    border-radius: 10px;
+}
+
+/* Tablolar (ana sayfa, rapor). Dar ekranda yatay kaydırılır. */
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    padding: 12px;
+    border-bottom: 1px solid #344258;
+    text-align: left;
+}
+
+.data-table th {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+/* Rapor kutuları */
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.inline-form .form-group {
+    margin-bottom: 0;
+}
+
+.inline-form button {
+    width: auto;
+}
+
+.stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.stat-box {
+    padding: 20px;
+    background: #101827;
+    border: 1px solid #344258;
+    border-radius: 12px;
+}
+
+.stat-label {
+    display: block;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.stat-value {
+    display: block;
+    margin-top: 8px;
+    font-size: 32px;
+}
+
+/* İşlem Tamamlandı ekranı */
+.success-ticket {
+    max-width: 480px;
+    padding: 24px;
+    background: #101827;
+    border: 1px solid #344258;
+    border-left: 6px solid #16a34a;
+    border-radius: 12px;
+}
+
+.success-ticket h2 {
+    margin-top: 0;
+}
+
+.success-ticket dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 10px 20px;
+    margin: 0;
+}
+
+.success-ticket dt {
+    color: #94a3b8;
+}
+
+.success-ticket dd {
+    margin: 0;
+    font-weight: bold;
+}
+
+.success-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.success-actions button {
+    width: auto;
+}
+
+/* Yazdırırken (window.print) menü ve butonlar kâğıda basılmaz. */
+@media print {
+    body,
+    .dashboard-container,
+    .success-ticket {
+        background: #ffffff;
+        color: #000000;
+        border-color: #000000;
+    }
+
+    .page-navigation,
+    .success-actions,
+    #welcome-message,
+    #success-message {
+        display: none;
+    }
 }

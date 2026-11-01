@@ -5,44 +5,41 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Sinema Yönetimi — Satış Başarılı</title>
+    <title>Sinema Yönetimi — İşlem Tamamlandı</title>
 
     <link rel="stylesheet" href="style.css">
 
     <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
     <script src="auth.js" defer></script>
     <script src="success.js" defer></script>
 </head>
 
 <!--
-* Bu sayfa, başarılı bilet satışından sonra biletin bilgilerini gösterir.
-* Bilet numarası, müşteri, film, salon, seans ve koltuk alanlarını
-* success.js dosyası backend'den aldığı bilgilerle doldurur.
-* hidden, bilgiler hazır olana kadar ilgili bölümü gizler.
+* Başarılı bilet satışından sonra açılır: success.html?ticketId=12
+* Bilet no, film, salon, seans tarihi/saati, koltuk, müşteri ve fiyat gösterilir.
+* success.js bu alanları GET /api/tickets/{id} cevabıyla doldurur.
 -->
 
 <body class="management-page">
     <main class="dashboard-container">
-        <h1>Bilet satış sonucu</h1>
+        <h1>İşlem Tamamlandı</h1>
 
         <p id="welcome-message">Oturum kontrol ediliyor...</p>
 
         <section id="success-content" hidden>
-            <h2>Bilet başarıyla satıldı</h2>
+            <nav class="page-navigation" aria-label="Ana menü"></nav>
 
             <p id="success-message" role="status" aria-live="polite">
                 Bilet bilgileri yükleniyor...
             </p>
 
-            <section id="ticket-details" hidden>
-                <h3 id="ticket-movie-title"></h3>
+            <section id="ticket-details" class="success-ticket" hidden>
+                <h2 id="ticket-movie-title"></h2>
 
                 <dl>
-                    <dt>Bilet numarası</dt>
+                    <dt>Bilet no</dt>
                     <dd id="ticket-number"></dd>
-
-                    <dt>Müşteri</dt>
-                    <dd id="ticket-customer"></dd>
 
                     <dt>Salon</dt>
                     <dd id="ticket-hall"></dd>
@@ -52,18 +49,20 @@
 
                     <dt>Koltuk</dt>
                     <dd id="ticket-seat"></dd>
+
+                    <dt>Müşteri</dt>
+                    <dd id="ticket-customer"></dd>
+
+                    <dt>Fiyat</dt>
+                    <dd id="ticket-price"></dd>
                 </dl>
             </section>
 
-            <nav class="page-navigation" aria-label="Satış sonrası işlemler">
-                <a href="ticket.html">Yeni bilet sat</a>
-                <a href="tickets.html">Satılan biletler</a>
-                <a href="dashboard.html">Ana ekrana dön</a>
-            </nav>
-
-            <button type="button" id="logout-button">
-                Çıkış yap
-            </button>
+            <div class="success-actions">
+                <a id="new-ticket-link" class="button-link" href="ticket.html">Yeni Bilet Sat</a>
+                <a class="button-link secondary" href="index.html">Ana Sayfa</a>
+                <button type="button" id="print-button" class="secondary">Yazdır</button>
+            </div>
         </section>
     </main>
 </body>

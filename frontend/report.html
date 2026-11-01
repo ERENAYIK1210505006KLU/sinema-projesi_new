@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Günlük rapor sayfası: tarih seçilir, o gün satılan bilet adedi ve toplam ciro gösterilir.
+* Altında film bazında kaç bilet satıldığı ve ne kadar ciro yapıldığı listelenir.
+* Veriler GET /api/reports/daily?date=YYYY-AA-GG isteğinden gelir.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Günlük Rapor</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="report.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Günlük rapor</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="report-content" hidden>
+            <nav class="page-navigation" aria-label="Ana menü"></nav>
+
+            <form id="report-form" class="inline-form">
+                <div class="form-group">
+                    <label for="report-date">Tarih</label>
+                    <input type="date" id="report-date" required>
+                </div>
+
+                <button type="submit" id="report-button">Raporu göster</button>
+            </form>
+
+            <p id="report-message" role="status" aria-live="polite"></p>
+
+            <section id="report-result" hidden>
+                <div class="stat-row">
+                    <div class="stat-box">
+                        <span class="stat-label">Satılan bilet</span>
+                        <strong id="report-ticket-count" class="stat-value"></strong>
+                    </div>
+
+                    <div class="stat-box">
+                        <span class="stat-label">Toplam ciro</span>
+                        <strong id="report-revenue" class="stat-value"></strong>
+                    </div>
+                </div>
+
+                <h2>Film bazında</h2>
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Film</th>
+                                <th scope="col">Bilet</th>
+                                <th scope="col">Ciro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-movies"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>
