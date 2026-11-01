@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc.Authorization;
 
 // Frontend klasöründeki dosyaları tarayıcıya sunmak için kullanılır.
 using Microsoft.Extensions.FileProviders;
@@ -13,7 +14,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")
     ));
 
-builder.Services.AddControllers();
+// AuthorizeFilter, bütün API uç noktalarını varsayılan olarak girişe kapatır.
+// Giriş yapmadan sadece [AllowAnonymous] olan login isteği çalışır.
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add(new AuthorizeFilter());
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

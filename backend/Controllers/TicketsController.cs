@@ -62,12 +62,13 @@ public class TicketsController : ControllerBase
         });
     }
 
+    // İş kuralı 3: geçmiş (veya başlamış) seansa bilet satılamaz.
     if (session.StartTime <= DateTime.Now)
     {
         return BadRequest(new ErrorResponse
-{
-    Message = "Seçilen seans bulunamadı."
-});
+        {
+            Message = "Bu seans başlamış veya geçmiş. Geçmiş seansa bilet satılamaz."
+        });
     }
 
 var userExists = await _context.Users

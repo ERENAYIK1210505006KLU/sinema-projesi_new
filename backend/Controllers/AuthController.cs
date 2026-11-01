@@ -25,6 +25,8 @@ public class AuthController : ControllerBase
         _context = context;
     }
 
+    // AllowAnonymous: giriş yapmamış kullanıcı da bu isteği gönderebilir.
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request)

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.VisualBasic;
 using Sinema.Api.Models;
 
 namespace Sinema.Api.Data;

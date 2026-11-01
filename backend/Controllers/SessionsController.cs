@@ -142,6 +142,40 @@ public async Task<IActionResult> GetSessions(
 
     return Ok(sessions);
 }
+    // Tek bir seansı film ve salon bilgisiyle getirir.
+    // ticket.html?sessionId=5 adresi açıldığında koltuk ekranını doğrudan
+    // açabilmek için kullanılır (ana sayfadaki "Bilet Al" butonu).
+[HttpGet("{id:int}")]
+public async Task<IActionResult> GetSession(int id)
+{
+    var session = await (
+        from s in _context.Sessions.AsNoTracking()
+        join movie in _context.Movies on s.MovieId equals movie.Id
+        join hall in _context.Halls on s.HallId equals hall.Id
+        where s.Id == id
+        select new
+        {
+            s.Id,
+            s.MovieId,
+            MovieTitle = movie.Title,
+            s.HallId,
+            HallName = hall.Name,
+            s.StartTime,
+            s.Price
+        })
+        .FirstOrDefaultAsync();
+
+    if (session is null)
+    {
+        return NotFound(new ErrorResponse
+        {
+            Message = "Seans bulunamadı."
+        });
+    }
+
+    return Ok(session);
+}
+
     // bilet varsa seansı silmeyi engelleyiyoırz
 [HttpDelete("{id:int}")]
 public async Task<IActionResult> DeleteSession(int id)
