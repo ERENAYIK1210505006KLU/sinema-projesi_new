@@ -24,6 +24,10 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductSale> ProductSales => Set<ProductSale>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     base.OnModelCreating(modelBuilder);
@@ -88,6 +92,20 @@ public class AppDbContext : DbContext
     .WithMany()
     .HasForeignKey(movie => movie.GenreId)
     .OnDelete(DeleteBehavior.Restrict);
+
+    // Satışı yapılmış ürün silinemez (geçmiş satış kayıtları bozulmasın diye).
+    modelBuilder.Entity<ProductSale>()
+        .HasOne<Product>()
+        .WithMany()
+        .HasForeignKey(sale => sale.ProductId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Ürün satışını yapan görevli ile satışı ilişkilendir.
+    modelBuilder.Entity<ProductSale>()
+        .HasOne<User>()
+        .WithMany()
+        .HasForeignKey(sale => sale.UserId)
+        .OnDelete(DeleteBehavior.Restrict);
 }
 
 }
