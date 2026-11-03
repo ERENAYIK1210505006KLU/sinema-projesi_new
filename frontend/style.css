@@ -1406,6 +1406,78 @@ p.selected-seat {
     overflow-wrap: anywhere;
 }
 
+/* ---- Rapor: toplam kutusu, dağılım çubuğu, yan yana tablolar ---- */
+
+/* Toplam ciro kutusu diğerlerinden ayrışsın diye koyu zeminli */
+.stat-box-total {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: #ffffff;
+}
+
+.stat-box-total .stat-label {
+    color: #cfc6e2;
+}
+
+.stat-note {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* Ciro dağılımı: bilet (mor) + ürün (kehribar) */
+.revenue-split {
+    margin: -12px 0 32px;
+}
+
+.revenue-bar {
+    display: flex;
+    height: 14px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--line);
+}
+
+.revenue-bar-tickets {
+    background: var(--plum-soft);
+}
+
+.revenue-bar-products {
+    background: var(--amber);
+}
+
+.revenue-split-text {
+    display: flex;
+    gap: 18px;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.report-tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+}
+
+.empty-cell {
+    text-align: left !important;
+    font-weight: 400 !important;
+}
+
 /* =====================================================================
    DAR EKRAN (tablet / telefon): yan menü üst çubuğa dönüşür
    ===================================================================== */

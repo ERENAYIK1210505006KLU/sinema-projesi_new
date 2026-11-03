@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="tr">
 <!--
-* Günlük rapor sayfası: tarih seçilir, o gün satılan bilet adedi ve toplam ciro gösterilir.
-* Altında film bazında kaç bilet satıldığı ve ne kadar ciro yapıldığı listelenir.
+* Günlük rapor sayfası: tarih seçilir, o günün bilet ve ürün satışları ile toplam ciro gösterilir.
+* Altında film bazında ve ürün bazında satış adetleri ile cirolar listelenir.
 * Veriler GET /api/reports/daily?date=YYYY-AA-GG isteğinden gelir.
 -->
 <head>
@@ -39,31 +39,69 @@
             <p id="report-message" role="status" aria-live="polite"></p>
 
             <section id="report-result" hidden>
+                <!--* Üstte üç kutu: toplam ciro, bilet cirosu, ürün cirosu -->
                 <div class="stat-row">
-                    <div class="stat-box">
-                        <span class="stat-label">Satılan bilet</span>
-                        <strong id="report-ticket-count" class="stat-value"></strong>
+                    <div class="stat-box stat-box-total">
+                        <span class="stat-label">Toplam ciro</span>
+                        <strong id="report-total-revenue" class="stat-value"></strong>
                     </div>
 
                     <div class="stat-box">
-                        <span class="stat-label">Toplam ciro</span>
-                        <strong id="report-revenue" class="stat-value"></strong>
+                        <span class="stat-label">Bilet cirosu</span>
+                        <strong id="report-ticket-revenue" class="stat-value"></strong>
+                        <span id="report-ticket-count" class="stat-note"></span>
+                    </div>
+
+                    <div class="stat-box">
+                        <span class="stat-label">Ürün cirosu</span>
+                        <strong id="report-product-revenue" class="stat-value"></strong>
+                        <span id="report-product-quantity" class="stat-note"></span>
                     </div>
                 </div>
 
-                <h2>Film bazında</h2>
+                <!--* Cironun ne kadarı biletten, ne kadarı üründen geldi? -->
+                <div id="revenue-split" class="revenue-split" hidden>
+                    <div class="revenue-bar" aria-hidden="true">
+                        <span id="revenue-bar-tickets" class="revenue-bar-tickets"></span>
+                        <span id="revenue-bar-products" class="revenue-bar-products"></span>
+                    </div>
+                    <p id="revenue-split-text" class="revenue-split-text"></p>
+                </div>
 
-                <div class="table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Film</th>
-                                <th scope="col">Bilet</th>
-                                <th scope="col">Ciro</th>
-                            </tr>
-                        </thead>
-                        <tbody id="report-movies"></tbody>
-                    </table>
+                <div class="report-tables">
+                    <section>
+                        <h2>Film bazında</h2>
+
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Film</th>
+                                        <th scope="col">Bilet</th>
+                                        <th scope="col">Ciro</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-movies"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section>
+                        <h2>Ürün bazında</h2>
+
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Ürün</th>
+                                        <th scope="col">Adet</th>
+                                        <th scope="col">Ciro</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-products"></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
             </section>
         </section>
