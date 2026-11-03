@@ -10,6 +10,7 @@ const menuPages = [
     { file: "halls.html", title: "Salonlar" },
     { file: "sessions.html", title: "Seanslar" },
     { file: "ticket.html", title: "Bilet satışı" },
+    { file: "products.html", title: "Ürünler" },
     { file: "tickets.html", title: "Satılan biletler" },
     { file: "report.html", title: "Rapor" }
 ];

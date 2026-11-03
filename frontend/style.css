@@ -1240,6 +1240,173 @@ p.selected-seat {
 }
 
 /* =====================================================================
+   ÜRÜNLER (products.html)
+   Kategoriye göre gruplu kartlar; stok durumu renkli rozetle gösterilir.
+   ===================================================================== */
+
+/* Formda iki alanı (fiyat ve stok) yan yana koyar */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+#product-form > button + button {
+    margin-left: 8px;
+}
+
+.product-group {
+    margin-bottom: 26px;
+}
+
+.product-group h3 {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.product-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.product-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.product-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.product-card-header h4 {
+    margin: 0;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.product-price {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1;
+}
+
+/* Stok rozeti: yeşil = yeterli, sarı = az kaldı, kırmızı = tükendi */
+.stock-badge {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.stock-ok {
+    background: #e3f4ec;
+    color: var(--success);
+}
+
+.stock-low {
+    background: #fdf1d8;
+    color: #9a6200;
+}
+
+.stock-out {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+/* Adet kutusu + Sat butonu */
+.product-sale-row {
+    display: flex;
+    gap: 8px;
+}
+
+.product-sale-row input {
+    width: 72px;
+}
+
+.product-sale-row button {
+    flex: 1;
+}
+
+.product-card-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+}
+
+/* Bugünkü satışlar */
+.product-sales-section {
+    margin-top: 12px;
+}
+
+.section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.section-header h2 {
+    margin-bottom: 0;
+}
+
+.sales-total {
+    font-family: var(--font-display);
+    font-size: 20px;
+    white-space: nowrap;
+}
+
+.sales-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.sales-list:empty {
+    display: none;
+}
+
+.sales-list li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.sales-list li:last-child {
+    border-bottom: none;
+}
+
+.sale-time {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.sale-name {
+    overflow-wrap: anywhere;
+}
+
+/* =====================================================================
    DAR EKRAN (tablet / telefon): yan menü üst çubuğa dönüşür
    ===================================================================== */
 @media (max-width: 860px) {

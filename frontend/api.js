@@ -122,6 +122,20 @@ const api = {
     getTicket: (id) => apiRequest(`/api/tickets/${id}`),
     cancelTicket: (id) => apiRequest(`/api/tickets/${id}`, { method: "DELETE" }),
 
+    // ---- Ürünler ----
+    getProducts: () => apiRequest("/api/products"),
+    createProduct: (product) => apiRequest("/api/products", jsonBody("POST", product)),
+    updateProduct: (id, product) => apiRequest(`/api/products/${id}`, jsonBody("PUT", product)),
+    deleteProduct: (id) => apiRequest(`/api/products/${id}`, { method: "DELETE" }),
+
+    // ---- Ürün satışları ----
+    sellProduct: (sale) => apiRequest("/api/product-sales", jsonBody("POST", sale)),
+    //* date verilirse (ör. "2026-11-03") sadece o günün satışlarını getirir.
+    getProductSales: (date) => apiRequest(
+        date ? `/api/product-sales?date=${encodeURIComponent(date)}` : "/api/product-sales"
+    ),
+    cancelProductSale: (id) => apiRequest(`/api/product-sales/${id}`, { method: "DELETE" }),
+
     // ---- Rapor ----
     getDailyReport: (date) =>
         apiRequest(`/api/reports/daily?date=${encodeURIComponent(date)}`)
