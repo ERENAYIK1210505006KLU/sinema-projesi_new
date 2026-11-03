@@ -138,5 +138,10 @@ const api = {
 
     // ---- Rapor ----
     getDailyReport: (date) =>
-        apiRequest(`/api/reports/daily?date=${encodeURIComponent(date)}`)
+        apiRequest(`/api/reports/daily?date=${encodeURIComponent(date)}`),
+
+    //* Ziyaretçi ekranı (giriş gerektirmez). Tarih verilmezse bugünün kalan seansları gelir.
+    getVisitorProgram: (date) => apiRequest(
+        date ? `/api/visitor/program?date=${encodeURIComponent(date)}` : "/api/visitor/program"
+    )
 };

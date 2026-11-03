@@ -1592,3 +1592,266 @@ p.selected-seat {
         border: 1px solid #000000;
     }
 }
+
+/* =====================================================================
+   ZİYARETÇİ EKRANI (visitor.html)
+   Lobideki televizyonda uzaktan okunacağı için koyu zemin, büyük yazı.
+   Yan menü yok; sayfa üst başlık, film listesi ve alt bilgi şeridinden oluşur.
+   ===================================================================== */
+.login-visitor-link {
+    margin: 20px 0 0;
+    text-align: center;
+    font-size: 14px;
+}
+
+.login-visitor-link a {
+    color: var(--muted);
+}
+
+/* body.visitor-page: giriş sayfası için yazılmış "body:not(.management-page)"
+   kuralı (ortalanmış dar kutu) bu sayfayı da etkiliyordu; burada onu eziyoruz
+   ki ekran bütün genişliği kullansın. */
+body.visitor-page {
+    display: flex;
+    flex-direction: column;
+    place-items: normal;
+    min-height: 100vh;
+    padding: 0;
+    color: #f5f0ff;
+    background:
+        radial-gradient(ellipse at top, #3b2b58 0%, transparent 60%),
+        #160f24;
+}
+
+.visitor-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 56px) 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.visitor-brand {
+    margin: 0 0 4px;
+    color: var(--amber);
+    font-family: var(--font-display);
+    font-size: clamp(14px, 1.4vw, 20px);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.visitor-header h1 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(26px, 3.4vw, 52px);
+    line-height: 1.1;
+}
+
+.visitor-clock-area {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.visitor-clock {
+    font-family: var(--font-display);
+    font-size: clamp(34px, 5vw, 76px);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.visitor-fullscreen {
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: transparent;
+    color: #f5f0ff;
+    font-size: 14px;
+}
+
+.visitor-fullscreen:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.visitor-main {
+    flex: 1;
+    padding: 24px clamp(16px, 4vw, 56px);
+}
+
+.visitor-message {
+    margin: 40px 0;
+    color: #c9bfdc;
+    font-size: clamp(18px, 2vw, 28px);
+    text-align: center;
+}
+
+.visitor-movies {
+    display: grid;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.visitor-movie {
+    display: grid;
+    grid-template-columns: clamp(80px, 8vw, 130px) minmax(0, 1fr);
+    gap: clamp(14px, 2vw, 28px);
+    align-items: start;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.visitor-poster.poster {
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.visitor-poster.poster-placeholder {
+    padding: 10px;
+    font-size: clamp(12px, 1.1vw, 17px);
+}
+
+.visitor-movie-body {
+    min-width: 0;
+}
+
+.visitor-movie-body h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(22px, 2.4vw, 38px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.visitor-movie-meta {
+    margin: 4px 0 14px;
+    color: #b8acd0;
+    font-size: clamp(14px, 1.3vw, 19px);
+}
+
+.visitor-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Seans kutucuğu: üstte büyük saat, altında salon/fiyat ve koltuk durumu.
+   Soldaki renkli çizgi koltuk durumunu gösterir (yeşil / kehribar / kırmızı). */
+.visitor-time {
+    display: grid;
+    gap: 2px;
+    min-width: 150px;
+    padding: 10px 14px 10px 12px;
+    border-left: 4px solid var(--status-color);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.visitor-time strong {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 2.4vw, 36px);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+}
+
+.visitor-time-hall {
+    color: #d6cce8;
+    font-size: clamp(13px, 1.1vw, 16px);
+}
+
+.visitor-time-seats {
+    color: var(--status-color);
+    font-size: clamp(13px, 1.1vw, 16px);
+    font-weight: 600;
+}
+
+/* Koltuk durumu renkleri (koyu zeminde okunsun diye biraz açık tonlar) */
+.status-free {
+    --status-color: #4cc38a;
+}
+
+.status-low {
+    --status-color: #f5b544;
+}
+
+.status-full {
+    --status-color: #ef6a5e;
+}
+
+/* Dolu seans soluk görünür; ziyaretçi gözüyle hemen ayırt edilir */
+.visitor-time.status-full {
+    opacity: 0.6;
+}
+
+.visitor-time.status-full strong {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+}
+
+.visitor-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    padding: 14px clamp(16px, 4vw, 56px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: #b8acd0;
+    font-size: 14px;
+}
+
+.visitor-footer p {
+    margin: 0;
+}
+
+.visitor-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.visitor-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.visitor-legend .legend-dot {
+    background: var(--status-color);
+}
+
+@media (max-width: 640px) {
+    .visitor-header {
+        align-items: center;
+    }
+
+    .visitor-fullscreen {
+        display: none;
+    }
+
+    .visitor-movie {
+        padding: 12px;
+    }
+
+    /* Küçük afişte uzun film adı sığmaz; sadece renk görünür */
+    .visitor-poster.poster-placeholder {
+        padding: 0;
+        font-size: 0;
+    }
+
+    .visitor-time {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+}

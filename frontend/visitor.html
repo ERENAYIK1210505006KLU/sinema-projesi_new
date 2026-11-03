@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Ziyaretçi ekranı: sinema lobisindeki televizyonda / gişe önündeki ekranda açık duran sayfa.
+* Giriş GEREKTİRMEZ. Bugün başlamamış seansları film film gösterir:
+* saat, salon, fiyat ve kaç boş koltuk kaldığı.
+* Sayfa her dakika kendini yeniler; görevlinin bir şeye dokunmasına gerek yoktur.
+* visitor.js dosyası backend'deki GET /api/visitor/program adresini kullanır.
+* auth.js YÜKLENMEZ: bu sayfada yan menü ve oturum kontrolü yok.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Gişesi — Seans Programı</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="visitor.js" defer></script>
+</head>
+
+<body class="visitor-page">
+    <header class="visitor-header">
+        <div>
+            <p class="visitor-brand">Sinema Gişesi</p>
+            <h1 id="visitor-day">Seans programı</h1>
+        </div>
+
+        <div class="visitor-clock-area">
+            <!--* Tam ekran butonu: TV'de adres çubuğu görünmesin diye. Tam ekrandayken gizlenir. -->
+            <button type="button" id="fullscreen-button" class="visitor-fullscreen">Tam ekran</button>
+            <time id="visitor-clock" class="visitor-clock">--:--</time>
+        </div>
+    </header>
+
+    <main class="visitor-main">
+        <p id="visitor-message" class="visitor-message" role="status" aria-live="polite">Program yükleniyor...</p>
+
+        <ul id="visitor-movies" class="visitor-movies"></ul>
+    </main>
+
+    <footer class="visitor-footer">
+        <ul class="visitor-legend" aria-label="Koltuk durumu açıklaması">
+            <li><span class="legend-dot status-free"></span>Boş koltuk var</li>
+            <li><span class="legend-dot status-low"></span>Az koltuk kaldı</li>
+            <li><span class="legend-dot status-full"></span>Dolu</li>
+        </ul>
+
+        <p>Biletlerinizi gişeden alabilirsiniz. <span id="visitor-updated"></span></p>
+    </footer>
+</body>
+</html>

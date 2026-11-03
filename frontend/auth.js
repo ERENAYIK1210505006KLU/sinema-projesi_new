@@ -12,7 +12,9 @@ const menuPages = [
     { file: "ticket.html", title: "Bilet satışı" },
     { file: "products.html", title: "Ürünler" },
     { file: "tickets.html", title: "Satılan biletler" },
-    { file: "report.html", title: "Rapor" }
+    { file: "report.html", title: "Rapor" },
+    //* newTab: Ziyaretçi ekranı lobideki ekranda açık duracağı için yeni sekmede açılır.
+    { file: "visitor.html", title: "Ziyaretçi ekranı ↗", newTab: true }
 ];
 
 //* Sayfanın soluna yan menüyü (<aside class="sidebar">) ekler:
@@ -43,6 +45,12 @@ function buildNavigation() {
 
         link.href = page.file;
         link.textContent = page.title;
+
+        if (page.newTab) {
+            link.target = "_blank";
+            //* noopener: yeni sekme bu sekmeye erişemesin (güvenlik alışkanlığı)
+            link.rel = "noopener";
+        }
 
         if (page.file === currentPage) {
             link.setAttribute("aria-current", "page");
