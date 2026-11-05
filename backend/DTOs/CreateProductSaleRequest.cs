@@ -9,6 +9,6 @@ public class CreateProductSaleRequest
     [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir ürün seçiniz.")]
     public int ProductId { get; set; }
 
-    [Range(1, 50, ErrorMessage = "Adet 1 ile 50 arasında olmalıdır.")]
+    [Range(1, 20, ErrorMessage = "Adet 1 ile 20 arasında olmalıdır.")]
     public int Quantity { get; set; }
 }

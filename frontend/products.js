@@ -1,8 +1,6 @@
-//* =====================================================================
 //* products.js — Ürün yönetimi ve ürün satışı
 //* Ürünler kategoriye göre gruplanır; her kartta stok durumu, adet seçimi
 //* ve Sat butonu bulunur. Altta bugünkü satışlar ve toplam tutar listelenir.
-//* =====================================================================
 
 const welcomeMessage = document.getElementById("welcome-message");
 const productsContent = document.getElementById("products-content");
@@ -24,7 +22,7 @@ const salesTotal = document.getElementById("sales-total");
 const LOW_STOCK_LIMIT = 5;
 
 //* Tek seferde satılabilecek en fazla adet (backend'deki kuralla aynı: 1–50).
-const MAX_SALE_QUANTITY = 50;
+const MAX_SALE_QUANTITY = 20;
 
 // ---------------------------------------------------------------------
 // ÜRÜN LİSTESİ
@@ -109,12 +107,12 @@ function createProductCard(product) {
 
     header.append(name, badge);
 
-    // --- Fiyat
+    //* --- Fiyat
     const price = document.createElement("strong");
     price.className = "product-price";
     price.textContent = formatPrice(product.price);
 
-    // --- Satış: adet + Sat butonu
+    //* --- Satış: adet + Sat butonu
     const saleRow = document.createElement("div");
     saleRow.className = "product-sale-row";
 
@@ -163,7 +161,7 @@ function createProductCard(product) {
 }
 
 // ---------------------------------------------------------------------
-// SATIŞ
+//! SATIŞ
 // ---------------------------------------------------------------------
 
 //* POST /api/product-sales ile satış yapar.
