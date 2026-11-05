@@ -13,6 +13,7 @@ const menuPages = [
     { file: "products.html", title: "Ürünler" },
     { file: "tickets.html", title: "Satılan biletler" },
     { file: "report.html", title: "Rapor" },
+    { file: "accounting.html", title: "Muhasebe" },
     //* newTab: Ziyaretçi ekranı lobideki ekranda açık duracağı için yeni sekmede açılır.
     { file: "visitor.html", title: "Ziyaretçi ekranı ↗", newTab: true }
 ];

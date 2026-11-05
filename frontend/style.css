@@ -1855,3 +1855,193 @@ body.visitor-page {
         min-width: 0;
     }
 }
+
+/* =====================================================================
+   MUHASEBE (accounting.html)
+   Gelir yeşil, gider kırmızı tonda; net kutusu kâr varken koyu mor,
+   zarar varken kırmızı olur.
+   ===================================================================== */
+.quick-ranges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.income-value {
+    color: var(--success);
+}
+
+.expense-value {
+    color: var(--danger);
+}
+
+.stat-box-total .stat-note {
+    color: #cfc6e2;
+}
+
+.stat-box-total.is-loss {
+    background: var(--danger);
+    border-color: var(--danger);
+}
+
+.stat-box-total.is-loss .stat-label,
+.stat-box-total.is-loss .stat-note {
+    color: #fde3e0;
+}
+
+#expense-form > button + button {
+    margin-left: 8px;
+}
+
+/* Kategori çubukları: ad ve tutar üstte, altında oranı gösteren çubuk */
+.category-bars {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 28px;
+    padding: 18px 20px;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.category-bars:empty {
+    display: none;
+}
+
+.category-bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    font-size: 15px;
+}
+
+.category-name {
+    overflow-wrap: anywhere;
+}
+
+.category-track {
+    grid-column: 1 / -1;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--paper);
+}
+
+.category-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--danger);
+    opacity: 0.75;
+}
+
+.expenses-heading {
+    margin-top: 8px;
+}
+
+/* Gider tablosu: açıklama hücresinde başlık, kategori rozeti ve küçük not */
+.expense-table td {
+    vertical-align: top;
+}
+
+.expense-table td:first-child {
+    white-space: nowrap;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.expense-title {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.category-badge {
+    display: inline-block;
+    margin: 4px 0;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.expense-details {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.expense-amount {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+/* Tutar sütunu sağa yaslı; son sütun (butonlar) zaten sağa yaslı */
+.expense-table th:nth-child(3),
+.expense-table td:nth-child(3) {
+    text-align: right;
+}
+
+.expense-actions {
+    white-space: nowrap;
+}
+
+.expense-actions button + button {
+    margin-left: 6px;
+}
+
+.daily-section {
+    margin-top: 36px;
+}
+
+.daily-table td:not(:first-child),
+.daily-table th:not(:first-child) {
+    text-align: right;
+}
+
+.amount-positive {
+    color: var(--success);
+    font-weight: 600;
+}
+
+.amount-negative {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    .quick-ranges {
+        margin-left: 0;
+    }
+
+    /* Dar ekranda gider tablosu kart gibi alt alta dizilir */
+    .expense-table thead {
+        display: none;
+    }
+
+    .expense-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .expense-table td {
+        border-bottom: none;
+        padding: 8px 14px;
+    }
+
+    .expense-table td:nth-child(2) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .expense-table td:nth-child(4) {
+        grid-column: 1 / -1;
+        text-align: left;
+    }
+}

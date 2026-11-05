@@ -28,6 +28,9 @@ public class AppDbContext : DbContext
 
     public DbSet<ProductSale> ProductSales => Set<ProductSale>();
 
+    // Giderler (muhasebe modülü)
+    public DbSet<Expense> Expenses => Set<Expense>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     base.OnModelCreating(modelBuilder);
@@ -106,6 +109,17 @@ public class AppDbContext : DbContext
         .WithMany()
         .HasForeignKey(sale => sale.UserId)
         .OnDelete(DeleteBehavior.Restrict);
+
+    // Gideri kaydeden görevli ile gideri ilişkilendir.
+    modelBuilder.Entity<Expense>()
+        .HasOne<User>()
+        .WithMany()
+        .HasForeignKey(expense => expense.UserId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Tarih aralığıyla sık arama yapacağımız için ExpenseDate'e indeks ekliyoruz.
+    modelBuilder.Entity<Expense>()
+        .HasIndex(expense => expense.ExpenseDate);
 }
 
 }

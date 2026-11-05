@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Muhasebe sayfası (ön muhasebe): seçilen tarih aralığındaki gelir, gider ve net kâr.
+* Gelirler bilet ve ürün satışlarından otomatik hesaplanır; giderler bu sayfadan elle girilir.
+* Üstte tarih aralığı ve özet kutuları, solda gider ekleme/düzenleme formu,
+* sağda gider dağılımı ve gider listesi, en altta günlük gelir–gider tablosu bulunur.
+* accounting.js dosyası /api/expenses ve /api/accounting/summary adreslerini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Muhasebe</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="accounting.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Muhasebe</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="accounting-content" hidden>
+
+            <!--* Tarih aralığı + hızlı seçim butonları -->
+            <form id="range-form" class="inline-form">
+                <div class="form-group">
+                    <label for="range-from">Başlangıç</label>
+                    <input type="date" id="range-from" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="range-to">Bitiş</label>
+                    <input type="date" id="range-to" required>
+                </div>
+
+                <button type="submit" id="range-button">Göster</button>
+
+                <div class="quick-ranges" role="group" aria-label="Hızlı tarih seçimi">
+                    <button type="button" class="secondary small-button" data-range="today">Bugün</button>
+                    <button type="button" class="secondary small-button" data-range="this-month">Bu ay</button>
+                    <button type="button" class="secondary small-button" data-range="last-month">Geçen ay</button>
+                </div>
+            </form>
+
+            <p id="range-message" role="status" aria-live="polite"></p>
+
+            <!--* Özet kutuları -->
+            <div class="stat-row">
+                <div class="stat-box">
+                    <span class="stat-label">Toplam gelir</span>
+                    <strong id="total-income" class="stat-value income-value"></strong>
+                    <span id="income-note" class="stat-note"></span>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Toplam gider</span>
+                    <strong id="total-expense" class="stat-value expense-value"></strong>
+                    <span id="expense-count-note" class="stat-note"></span>
+                </div>
+
+                <div id="net-box" class="stat-box stat-box-total">
+                    <span id="net-label" class="stat-label">Net kâr</span>
+                    <strong id="net-profit" class="stat-value"></strong>
+                    <span id="net-note" class="stat-note"></span>
+                </div>
+            </div>
+
+            <div class="split">
+                <!--* SOL: Gider ekleme / düzenleme formu -->
+                <section class="panel">
+                    <h2 id="expense-form-heading">Gider ekle</h2>
+
+                    <form id="expense-form">
+                        <div class="form-group">
+                            <label for="expense-title">Açıklama</label>
+                            <input type="text" id="expense-title" maxlength="100" placeholder="Örn. Kasım ayı kirası" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expense-category">Kategori</label>
+                            <select id="expense-category" required>
+                                <option value="">Kategori seçiniz</option>
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="expense-amount">Tutar (TL)</label>
+                                <input type="number" id="expense-amount" min="0.01" step="0.01" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="expense-date">Tarih</label>
+                                <input type="date" id="expense-date" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expense-note">Not <span class="muted">(isteğe bağlı)</span></label>
+                            <textarea id="expense-note" maxlength="300" rows="2" placeholder="Örn. fatura numarası"></textarea>
+                        </div>
+
+                        <button type="submit" id="save-expense-button">Gideri kaydet</button>
+                        <button type="button" id="reset-expense-button" class="secondary">Formu temizle</button>
+                    </form>
+
+                    <p id="expense-form-message" role="status" aria-live="polite"></p>
+                </section>
+
+                <!--* SAĞ: Gider dağılımı ve gider listesi -->
+                <section>
+                    <h2>Gider dağılımı</h2>
+                    <ul id="category-bars" class="category-bars"></ul>
+                    <p id="category-message" class="muted"></p>
+
+                    <h2 class="expenses-heading">Giderler</h2>
+                    <p id="expenses-message" role="status" aria-live="polite"></p>
+
+                    <div class="table-wrapper">
+                        <table class="data-table expense-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Tarih</th>
+                                    <th scope="col">Açıklama</th>
+                                    <th scope="col">Tutar</th>
+                                    <th scope="col"><span class="visually-hidden">İşlemler</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenses-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!--* EN ALT: Gün gün gelir, gider ve net -->
+            <section class="daily-section">
+                <h2>Günlük özet</h2>
+
+                <div class="table-wrapper">
+                    <table class="data-table daily-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Gün</th>
+                                <th scope="col">Gelir</th>
+                                <th scope="col">Gider</th>
+                                <th scope="col">Net</th>
+                            </tr>
+                        </thead>
+                        <tbody id="daily-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

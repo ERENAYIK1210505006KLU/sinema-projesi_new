@@ -140,6 +140,18 @@ const api = {
     getDailyReport: (date) =>
         apiRequest(`/api/reports/daily?date=${encodeURIComponent(date)}`),
 
+    //* Muhasebe: giderler ve gelir–gider özeti (from/to: "YYYY-AA-GG")
+    getExpenses: (from, to) => apiRequest(
+        `/api/expenses?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    ),
+    getExpenseCategories: () => apiRequest("/api/expenses/categories"),
+    createExpense: (expense) => apiRequest("/api/expenses", jsonBody("POST", expense)),
+    updateExpense: (id, expense) => apiRequest(`/api/expenses/${id}`, jsonBody("PUT", expense)),
+    deleteExpense: (id) => apiRequest(`/api/expenses/${id}`, { method: "DELETE" }),
+    getAccountingSummary: (from, to) => apiRequest(
+        `/api/accounting/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    ),
+
     //* Ziyaretçi ekranı (giriş gerektirmez). Tarih verilmezse bugünün kalan seansları gelir.
     getVisitorProgram: (date) => apiRequest(
         date ? `/api/visitor/program?date=${encodeURIComponent(date)}` : "/api/visitor/program"
