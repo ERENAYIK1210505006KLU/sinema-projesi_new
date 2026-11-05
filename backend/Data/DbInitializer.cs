@@ -3,12 +3,12 @@ using Sinema.Api.Models;
 
 namespace Sinema.Api.Data;
 
-// Uygulamanın başlangıç verilerini (seed data) hazırlayan sınıf.
-// Uygulama her açıldığında çalışır ama her veriyi yalnızca bir kez ekler:
-//   1) "gorevli" kullanıcısı yoksa ekler (şifre BCrypt ile hashlenir).
-//   2) Film türü hiç yoksa varsayılan türleri ekler.
-//   3) Hiç film ve salon yoksa örnek film, salon ve seansları ekler
-//      (dokümandaki "en az 3 film, 2 salon, 5 seans" şartı için).
+//* Uygulamanın başlangıç verilerini (seed data) hazırlayan sınıf.
+//* Uygulama her açıldığında çalışır ama her veriyi yalnızca bir kez ekler:
+//*   1) "gorevli" kullanıcısı yoksa ekler (şifre BCrypt ile hashlenir).
+//*   2) Film türü hiç yoksa varsayılan türleri ekler.
+//*   3) Hiç film ve salon yoksa örnek film, salon ve seansları ekler
+//*     (dokümandaki "en az 3 film, 2 salon, 5 seans" şartı için).
 public static class DbInitializer
 {
     public static async Task SeedAsync(AppDbContext context)
@@ -18,22 +18,47 @@ public static class DbInitializer
         await SeedSampleDataAsync(context);
     }
 
+       //* GİRİŞ BİLGİLERİ
+    //* Değiştirmek için sadece bu üç satırı düzenle ve uygulamayı yeniden başlat (Ctrl+C, dotnet run).
+    private const string SeedUsername = "eren";
+    private const string SeedPassword = "eren123!";
+    private const string SeedFullName = "Eren AYIK";
+
+    //* Görevli hesabını yukarıdaki bilgilerle eşitler:
+    //*   - Hiç kullanıcı yoksa yeni hesap oluşturur.
+    //*   - Varsa (eski adıyla bile olsa) adını, ad soyadını ve şifresini günceller.
+    //* Hesabın Id'si değişmediği için daha önce sattığı biletler ona bağlı kalır.
     private static async Task SeedUserAsync(AppDbContext context)
     {
-        var userExists = await context.Users
-            .AnyAsync(user => user.Username == "gorevli");
+        // Önce yeni kullanıcı adıyla arar; bulamazsa ilk kayıtlı kullanıcıyı (eski hesap) alır.
+        var user = await context.Users
+                       .FirstOrDefaultAsync(u => u.Username == SeedUsername)
+                   ?? await context.Users
+                       .OrderBy(u => u.Id)
+                       .FirstOrDefaultAsync();
 
-        if (userExists)
+        if (user is null)
         {
+            context.Users.Add(new User
+            {
+                Username = SeedUsername,
+                FullName = SeedFullName,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(SeedPassword)
+            });
+
+            await context.SaveChangesAsync();
             return;
         }
 
-        context.Users.Add(new User
+        user.Username = SeedUsername;
+        user.FullName = SeedFullName;
+
+        // Verify, yazdığımız şifre ile kayıtlı hash'in eşleşip eşleşmediğine bakar.
+        // Eşleşmiyorsa şifre değişmiş demektir; yeni hash'i kaydederiz.
+        if (!BCrypt.Net.BCrypt.Verify(SeedPassword, user.PasswordHash))
         {
-            Username = "gorevli",
-            FullName = "Sinema Görevlisi",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Sinema123!")
-        });
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(SeedPassword);
+        }
 
         await context.SaveChangesAsync();
     }
