@@ -26,6 +26,7 @@ public class Movie
     // Boş bırakılırsa ekranda film adından oluşan bir afiş gösterilir.
     public string? PosterUrl { get; set; }
 
+
     
 
 }

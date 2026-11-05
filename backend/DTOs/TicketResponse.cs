@@ -1,9 +1,9 @@
 namespace Sinema.Api.DTOs;
 
-// Bilet listeleme ve detay yanıtlarında kullanılacak bilgileri tanımlar.
-// Film, salon, seans, koltuk ve müşteri bilgilerini bir arada taşır.
-// Veritabanında yeni bir tablo oluşturmaz.
-// Ortak yanıt yapısını tek sınıfta tutarak tekrarları azaltır.
+//* Bilet listeleme ve detay yanıtlarında kullanılacak bilgileri tanımlar.
+//* Film, salon, seans, koltuk ve müşteri bilgilerini bir arada taşır.
+//* Veritabanında yeni bir tablo oluşturmaz.
+//* Ortak yanıt yapısını tek sınıfta tutarak tekrarları azaltır.
 
 public class TicketResponse
 {

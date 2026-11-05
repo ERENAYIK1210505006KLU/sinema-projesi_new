@@ -24,4 +24,5 @@ public int GenreId { get; set; }
     [MaxLength(500, ErrorMessage = "Afiş adresi en fazla 500 karakter olabilir.")]
     public string? PosterUrl { get; set; }
 
+
 }

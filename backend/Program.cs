@@ -3,19 +3,19 @@ using Sinema.Api.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Authorization;
 
-// Frontend klasöründeki dosyaları tarayıcıya sunmak için kullanılır.
+//* Frontend klasöründeki dosyaları tarayıcıya sunmak için kullanılır.
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// veritabanına SQLite ile bağlanma
+//* veritabanına SQLite ile bağlanma
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")
     ));
 
-// AuthorizeFilter, bütün API uç noktalarını varsayılan olarak girişe kapatır.
-// Giriş yapmadan sadece [AllowAnonymous] olan login isteği çalışır.
+//* AuthorizeFilter, bütün API uç noktalarını varsayılan olarak girişe kapatır.
+//* Giriş yapmadan sadece [AllowAnonymous] olan login isteği çalışır.
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add(new AuthorizeFilter());
@@ -24,7 +24,7 @@ builder.Services.AddControllers(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Kullanıcı oturumunu şifrelenmiş ve imzalanmış çerezle doğrular.
+//* Kullanıcı oturumunu şifrelenmiş ve imzalanmış çerezle doğrular.
 builder.Services
     .AddAuthentication(
         CookieAuthenticationDefaults.AuthenticationScheme)
@@ -63,8 +63,8 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider
         .GetRequiredService<AppDbContext>();
 
-    // Bekleyen migration'ları uygular. Veritabanı dosyası yoksa sıfırdan oluşturur.
-    // Böylece projeyi yeni indiren biri "dotnet ef database update" çalıştırmak zorunda kalmaz.
+    //* Bekleyen migration'ları uygular. Veritabanı dosyası yoksa sıfırdan oluşturur.
+    //* Böylece projeyi yeni indiren biri "dotnet ef database update" çalıştırmak zorunda kalmaz.
     await context.Database.MigrateAsync();
 
     await DbInitializer.SeedAsync(context);
