@@ -63,8 +63,8 @@ public static class DbInitializer
         await context.SaveChangesAsync();
     }
 
-    // Film ekleme formundaki tür listesi boş kalmasın diye
-    // veritabanında hiç tür yoksa varsayılan türleri ekliyoruz.
+    //* Film ekleme formundaki tür listesi boş kalmasın diye
+    //* veritabanında hiç tür yoksa varsayılan türleri ekliyoruz.
     private static async Task SeedGenresAsync(AppDbContext context)
     {
         if (await context.Genres.AnyAsync())
@@ -86,7 +86,7 @@ public static class DbInitializer
         await context.SaveChangesAsync();
     }
 
-    // Veritabanı tamamen boşsa (yeni kurulum) örnek veri ekler.
+    //* Veritabanı tamamen boşsa (yeni kurulum) örnek veri ekler.
     // Mevcut verisi olan bir veritabanına dokunmaz.
     private static async Task SeedSampleDataAsync(AppDbContext context)
     {
