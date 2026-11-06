@@ -5,34 +5,53 @@ namespace Sinema.Api.Data;
 
 //* Uygulamanın başlangıç verilerini (seed data) hazırlayan sınıf.
 //* Uygulama her açıldığında çalışır ama her veriyi yalnızca bir kez ekler:
-//*   1) "gorevli" kullanıcısı yoksa ekler (şifre BCrypt ile hashlenir).
+//*   1) Görevli hesabını ayarlardaki bilgilerle ekler/günceller (şifre BCrypt ile hashlenir).
 //*   2) Film türü hiç yoksa varsayılan türleri ekler.
 //*   3) Hiç film ve salon yoksa örnek film, salon ve seansları ekler
 //*     (dokümandaki "en az 3 film, 2 salon, 5 seans" şartı için).
 public static class DbInitializer
 {
-    public static async Task SeedAsync(AppDbContext context)
+    //* configuration: appsettings.json + User Secrets birleşimi (Program.cs'ten gelir).
+    public static async Task SeedAsync(AppDbContext context, IConfiguration configuration)
     {
-        await SeedUserAsync(context);
+        await SeedUserAsync(context, configuration);
         await SeedGenresAsync(context);
         await SeedSampleDataAsync(context);
     }
 
-       //* GİRİŞ BİLGİLERİ
-    //* Değiştirmek için sadece bu üç satırı düzenle ve uygulamayı yeniden başlat (Ctrl+C, dotnet run).
-    private const string SeedUsername = "eren";
-    private const string SeedPassword = "eren123!";
-    private const string SeedFullName = "Eren AYIK";
-
-    //* Görevli hesabını yukarıdaki bilgilerle eşitler:
+    //* GİRİŞ BİLGİLERİ ARTIK KODDA DEĞİL, AYARLARDA:
+    //*   SeedUser:Username ve SeedUser:FullName → appsettings.json (gizli değil, depoya girer)
+    //*   SeedUser:Password                     → User Secrets (gizli, depoya ASLA girmez)
+    //* Şifreyi ayarlamak/değiştirmek için backend klasöründe:
+    //*   dotnet user-secrets set "SeedUser:Password" "yeni-şifre"
+    //* sonra uygulamayı yeniden başlat (Ctrl+C, dotnet run).
+    //*
+    //* Görevli hesabını bu bilgilerle eşitler:
     //*   - Hiç kullanıcı yoksa yeni hesap oluşturur.
     //*   - Varsa (eski adıyla bile olsa) adını, ad soyadını ve şifresini günceller.
     //* Hesabın Id'si değişmediği için daha önce sattığı biletler ona bağlı kalır.
-    private static async Task SeedUserAsync(AppDbContext context)
+    private static async Task SeedUserAsync(AppDbContext context, IConfiguration configuration)
     {
-        // Önce yeni kullanıcı adıyla arar; bulamazsa ilk kayıtlı kullanıcıyı (eski hesap) alır.
+        // configuration["Bölüm:Anahtar"] → ayar dosyalarındaki { "Bölüm": { "Anahtar": ... } } değerini okur.
+        var username = configuration["SeedUser:Username"];
+        var fullName = configuration["SeedUser:FullName"];
+        var password = configuration["SeedUser:Password"];
+
+        // Ayar eksikse uygulamayı açmıyoruz; şifresiz bir hesap oluşmasın.
+        // Hata mesajı, eksik olanı nasıl tamamlayacağını da söyler.
+        if (string.IsNullOrWhiteSpace(username) ||
+            string.IsNullOrWhiteSpace(fullName) ||
+            string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "Görevli hesabı ayarları eksik. Username ve FullName appsettings.json içinde, " +
+                "şifre ise User Secrets içinde olmalı. backend klasöründe şunu çalıştırın: " +
+                "dotnet user-secrets set \"SeedUser:Password\" \"şifreniz\"");
+        }
+
+        // Önce bu kullanıcı adıyla arar; bulamazsa ilk kayıtlı kullanıcıyı (eski hesap) alır.
         var user = await context.Users
-                       .FirstOrDefaultAsync(u => u.Username == SeedUsername)
+                       .FirstOrDefaultAsync(u => u.Username == username)
                    ?? await context.Users
                        .OrderBy(u => u.Id)
                        .FirstOrDefaultAsync();
@@ -41,23 +60,23 @@ public static class DbInitializer
         {
             context.Users.Add(new User
             {
-                Username = SeedUsername,
-                FullName = SeedFullName,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(SeedPassword)
+                Username = username,
+                FullName = fullName,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password)
             });
 
             await context.SaveChangesAsync();
             return;
         }
 
-        user.Username = SeedUsername;
-        user.FullName = SeedFullName;
+        user.Username = username;
+        user.FullName = fullName;
 
-        // Verify, yazdığımız şifre ile kayıtlı hash'in eşleşip eşleşmediğine bakar.
+        // Verify, ayardaki şifre ile kayıtlı hash'in eşleşip eşleşmediğine bakar.
         // Eşleşmiyorsa şifre değişmiş demektir; yeni hash'i kaydederiz.
-        if (!BCrypt.Net.BCrypt.Verify(SeedPassword, user.PasswordHash))
+        if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
         {
-            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(SeedPassword);
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password);
         }
 
         await context.SaveChangesAsync();

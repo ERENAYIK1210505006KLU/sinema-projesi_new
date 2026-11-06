@@ -67,7 +67,9 @@ using (var scope = app.Services.CreateScope())
     //* Böylece projeyi yeni indiren biri "dotnet ef database update" çalıştırmak zorunda kalmaz.
     await context.Database.MigrateAsync();
 
-    await DbInitializer.SeedAsync(context);
+    //* app.Configuration: appsettings.json + appsettings.Development.json + User Secrets
+    //* (User Secrets sadece Development ortamında, yani kendi bilgisayarımızda okunur).
+    await DbInitializer.SeedAsync(context, app.Configuration);
 }
 
 if (app.Environment.IsDevelopment())

@@ -24,15 +24,21 @@ Ardından tarayıcıda **http://localhost:5280** adresini açın. Backend, `fron
 
 ### Giriş bilgileri
 
-Görevli hesabının kullanıcı adı, ad soyadı ve şifresi `backend/Data/DbInitializer.cs` dosyasının başındaki üç sabitte tutulur:
+Görevli hesabının bilgileri iki yerden okunur:
 
-```csharp
-private const string SeedUsername = "...";
-private const string SeedPassword = "...";
-private const string SeedFullName = "...";
+| Bilgi | Nerede | Depoya girer mi? |
+|---|---|---|
+| Kullanıcı adı, ad soyad | `backend/appsettings.json` → `SeedUser` | Evet |
+| Şifre | .NET **User Secrets** → `SeedUser:Password` | **Hayır** (bilgisayarınızda, proje klasörünün dışında saklanır) |
+
+Projeyi ilk kez çalıştırmadan önce şifreyi bir kez tanımlayın:
+
+```bash
+cd backend
+dotnet user-secrets set "SeedUser:Password" "kendi-şifreniz"
 ```
 
-Bu değerleri değiştirip uygulamayı yeniden başlatmanız yeterlidir. Uygulama her açılışta hesabı bu bilgilere göre günceller. Hesabın Id'si değişmediği için daha önce satılan biletler aynı görevliye bağlı kalır.
+Şifre tanımlanmamışsa uygulama açılmaz ve ne yapılması gerektiğini söyleyen bir hata verir. Şifreyi değiştirmek için aynı komutu yeni şifreyle çalıştırıp uygulamayı yeniden başlatmanız yeterlidir. Uygulama her açılışta hesabı bu bilgilere göre günceller. Hesabın Id'si değişmediği için daha önce satılan biletler aynı görevliye bağlı kalır.
 
 ### İlk çalıştırmada olanlar
 
@@ -45,7 +51,7 @@ Bu değerleri değiştirip uygulamayı yeniden başlatmanız yeterlidir. Uygulam
 
 **http://localhost:5280/swagger** adresini açın.
 
-Ziyaretçi programı (`/api/visitor/program`) dışındaki bütün uç noktalar giriş gerektirir. Önce `POST /api/auth/login` isteğini `DbInitializer.cs` içindeki bilgilerle çalıştırın:
+Ziyaretçi programı (`/api/visitor/program`) dışındaki bütün uç noktalar giriş gerektirir. Önce `POST /api/auth/login` isteğini görevli hesabının bilgileriyle çalıştırın:
 
 ```json
 { "username": "kullanıcı adı", "password": "şifre" }
