@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Müşteri kayıt sayfası: ad soyad, e-posta ve şifre ile hesap oluşturulur.
+* Kayıt başarılı olursa backend oturumu da açar ve müşteri account.html sayfasına gider.
+* register.js dosyası POST /api/auth/register adresini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinema Gişesi — Kayıt Ol</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="register.js" defer></script>
+</head>
+<body>
+    <main class="login-container">
+        <h1>Kayıt ol</h1>
+        <p>Hesap oluşturarak online bilet alabilir, biletlerinizi ve kampanyaları görebilirsiniz.</p>
+
+        <form id="register-form">
+            <div class="form-group">
+                <label for="register-name">Ad soyad</label>
+                <input type="text" id="register-name" autocomplete="name" maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+                <label for="register-email">E-posta</label>
+                <input type="email" id="register-email" autocomplete="email" maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+                <label for="register-password">Şifre <span class="muted">(en az 8 karakter)</span></label>
+                <input type="password" id="register-password" autocomplete="new-password" minlength="8" maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+                <label for="register-password-again">Şifre (tekrar)</label>
+                <input type="password" id="register-password-again" autocomplete="new-password" minlength="8" maxlength="100" required>
+            </div>
+
+            <button type="submit" id="register-button">Hesap oluştur</button>
+
+            <p id="register-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <p class="login-visitor-link">
+            Zaten hesabınız var mı? <a href="login.html">Giriş yapın</a>
+        </p>
+    </main>
+</body>
+</html>

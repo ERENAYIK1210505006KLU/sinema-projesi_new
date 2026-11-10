@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Müşteri hesabı sayfası ("Hesabım"). Sadece müşteri rolündeki kullanıcılar içindir.
+* Şimdilik hesap bilgilerini gösterir; sonraki adımlarda online bilet alma,
+* biletlerim (geçmiş filmler) ve kampanyalar bu sayfadan açılacak.
+* account.js dosyası GET /api/auth/me adresini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinema Gişesi — Hesabım</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="account.js" defer></script>
+</head>
+<body>
+    <main class="login-container account-container">
+        <p class="account-brand">Sinema Gişesi</p>
+        <h1 id="account-greeting">Hesabım</h1>
+        <p id="account-email" class="muted"></p>
+
+        <nav class="account-actions" aria-label="Müşteri menüsü">
+            <a class="button-link" href="visitor.html">Seans programı</a>
+            <button type="button" id="account-logout" class="secondary">Çıkış yap</button>
+        </nav>
+
+        <section class="account-soon">
+            <h2>Yakında</h2>
+            <ul>
+                <li>Online bilet satın alma</li>
+                <li>Biletlerim ve gittiğim filmler</li>
+                <li>Size özel kampanyalar</li>
+            </ul>
+        </section>
+
+        <p id="account-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+</html>

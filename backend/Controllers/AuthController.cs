@@ -6,13 +6,19 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
+using Sinema.Api.Models;
 
 namespace Sinema.Api.Controllers;
 
-// Kullanıcı adıyla veritabanındaki kullanıcıyı bulur.
-// BCrypt.Verify ile gönderilen şifreyi kayıtlı hash üzerinden doğrular.
-// Kullanıcı adı veya şifre yanlışsa aynı mesajla 401 döndürür.
-// Giriş başarılıysa yalnızca kullanıcı numarası, adı ve tam adını döndürür.
+//* GİRİŞ, KAYIT VE OTURUM İSTEKLERİNİ KARŞILAYAN YER
+//* POST /api/auth/login     → giriş (görevli, yönetici veya müşteri)
+//* POST /api/auth/register  → müşteri kaydı (kayıttan sonra otomatik giriş yapılır)
+//* GET  /api/auth/me        → oturumdaki kullanıcı
+//* POST /api/auth/logout    → çıkış
+//*
+//* Oturum çerezine kullanıcının numarası, adı ve ROLÜ yazılır.
+//* Program.cs'teki yetki kuralı bu rol bilgisine bakarak müşterinin
+//* yönetim adreslerine girmesini engeller.
 
 [ApiController]
 [Route("api/auth")]
@@ -25,129 +31,142 @@ public class AuthController : ControllerBase
         _context = context;
     }
 
+    // Kullanıcı adıyla (müşteride e-posta) veritabanındaki kullanıcıyı bulur.
+    // BCrypt.Verify ile gönderilen şifreyi kayıtlı hash üzerinden doğrular.
+    // Kullanıcı adı veya şifre yanlışsa aynı mesajla 401 döndürür.
     // AllowAnonymous: giriş yapmamış kullanıcı da bu isteği gönderebilir.
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<IActionResult> Login(
-        [FromBody] LoginRequest request)
+    public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var username = request.Username.Trim();
+
+        // Müşteriler e-postalarıyla kayıtlı ve e-postalar küçük harfle saklanıyor.
+        // "Ali@Mail.com" yazan müşteri de girebilsin diye küçük harfli halini de deniyoruz.
+        var lowerUsername = username.ToLowerInvariant();
 
         var user = await _context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(user =>
-                user.Username == username);
+                user.Username == username || user.Username == lowerUsername);
+
+        if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        {
+            return Unauthorized(new ErrorResponse
+            {
+                Message = "Kullanıcı adı veya şifre hatalı."
+            });
+        }
+
+        await SignInAsync(user);
+
+        return Ok(ToUserResponse(user));
+    }
+
+    // Müşteri kaydı. Kayıt olan herkesin rolü Customer'dır; rol istekten alınmaz.
+    // Aynı e-postayla ikinci hesap açılamaz.
+    [AllowAnonymous]
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        var emailExists = await _context.Users
+            .AnyAsync(user => user.Username == email);
+
+        if (emailExists)
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Message = "Bu e-posta adresiyle kayıtlı bir hesap var. Giriş yapmayı deneyin."
+            });
+        }
+
+        var user = new User
+        {
+            Username = email,
+            FullName = request.FullName.Trim(),
+            Role = UserRoles.Customer,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
+        };
+
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        // Kayıttan sonra müşteriyi ayrıca giriş yapmaya zorlamıyoruz.
+        await SignInAsync(user);
+
+        return StatusCode(StatusCodes.Status201Created, ToUserResponse(user));
+    }
+
+    // Oturumdaki kullanıcıyı getirir. Her rol (müşteri de) kullanabilir.
+    // Kullanıcı numarasını istekten değil, doğrulanmış oturumdan alır.
+    // Kullanıcı silinmişse oturumu kapatıp 401 döndürür.
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetCurrentUser()
+    {
+        var userIdText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdText, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(user => user.Id == userId);
 
         if (user is null)
         {
-            return Unauthorized(new
-            {
-                message = "Kullanıcı adı veya şifre hatalı."
-            });
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Unauthorized();
         }
 
-        var passwordIsValid = BCrypt.Net.BCrypt.Verify(
-            request.Password,
-            user.PasswordHash);
+        return Ok(ToUserResponse(user));
+    }
 
-        if (!passwordIsValid)
-        {
-            return Unauthorized(new
-            {
-                message = "Kullanıcı adı veya şifre hatalı."
-            });
-        }
+    // Kullanıcının oturumunu kapatır.
+    [Authorize]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
+        return NoContent();
+    }
+
+    // Oturum çerezini oluşturur. Çereze yazılan bilgilere "claim" denir:
+    //   NameIdentifier → kullanıcı numarası (satışlarda "kim yaptı" için)
+    //   Name           → kullanıcı adı
+    //   Role           → rol; [Authorize(Roles = ...)] ve Program.cs'teki kural buna bakar
+    private async Task SignInAsync(User user)
+    {
         var claims = new List<Claim>
-{
-    new Claim(
-        ClaimTypes.NameIdentifier,
-        user.Id.ToString()),
-
-    new Claim(
-        ClaimTypes.Name,
-        user.Username)
-};
-
-var identity = new ClaimsIdentity(
-    claims,
-    CookieAuthenticationDefaults.AuthenticationScheme);
-
-var principal = new ClaimsPrincipal(identity);
-
-await HttpContext.SignInAsync(
-    CookieAuthenticationDefaults.AuthenticationScheme,
-    principal,
-    new AuthenticationProperties
-    {
-        IsPersistent = false
-    });
-
-return Ok(new
-{
-    user.Id,
-    user.Username,
-    user.FullName
-});
-    }
-
-    // Bu istekle oturumdaki kullanıcıyı getirir.
-    // Authorize, giriş yapılmadan bu metodun çalışmasını engeller.
-    // Kullanıcı numarasını istekten değil, doğrulanmış oturumdan alır.
-    // Kullanıcıyı veritabanından sorgular; şifre bilgilerini döndürmez.
-    // Kullanıcı silinmişse oturumu kapatıp 401 döndürür.
-    // Geçerli oturumda kullanıcı bilgilerini 200 OK ile döndürür.
-
-[Authorize]
-[HttpGet("me")]
-[ProducesResponseType(StatusCodes.Status200OK)]
-[ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public async Task<IActionResult> GetCurrentUser()
-{
-    var userIdText = User.FindFirstValue(
-        ClaimTypes.NameIdentifier);
-
-    if (!int.TryParse(userIdText, out var userId))
-    {
-        return Unauthorized();
-    }
-
-    var user = await _context.Users
-        .AsNoTracking()
-        .Where(user => user.Id == userId)
-        .Select(user => new
         {
-            user.Id,
-            user.Username,
-            user.FullName
-        })
-        .FirstOrDefaultAsync();
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, user.Username),
+            new(ClaimTypes.Role, user.Role)
+        };
 
-    if (user is null)
-    {
-        await HttpContext.SignOutAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
-        return Unauthorized();
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            new AuthenticationProperties { IsPersistent = false });
     }
 
-    return Ok(user);
-}
-
-//logout isteğiyle kullanıcının oturumunu kapatır.
-// Authorize, bu işlemin giriş yapılmışken kullanılmasını sağlar.
-
-[Authorize]
-[HttpPost("logout")]
-[ProducesResponseType(StatusCodes.Status204NoContent)]
-[ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public async Task<IActionResult> Logout()
-{
-    await HttpContext.SignOutAsync(
-        CookieAuthenticationDefaults.AuthenticationScheme);
-
-    return NoContent();
-}
-
-
+    // Kullanıcıyı dışarıya gönderirken şifre hash'ini ASLA göndermiyoruz.
+    private static object ToUserResponse(User user) => new
+    {
+        user.Id,
+        user.Username,
+        user.FullName,
+        user.Role
+    };
 }

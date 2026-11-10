@@ -12,4 +12,8 @@ public class User
 
     // menüde gösterilecek ad soyad örn : Eren Ayık
     public string FullName { get; set; } = string.Empty;
+
+    // kullanıcının rolü: Admin, Staff veya Customer (bkz. UserRoles)
+    // Yeni kayıt olan müşteriler Customer, gişe görevlileri Staff olur.
+    public string Role { get; set; } = UserRoles.Staff;
 }

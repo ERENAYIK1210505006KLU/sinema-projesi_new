@@ -97,9 +97,17 @@ function showUserInMenu(user) {
 //* requireSession, backend'e mevcut kullanıcıyı sorar (GET /api/auth/me).
 //* Oturum geçerliyse menüye kullanıcı adını ekler ve kullanıcıyı döndürür.
 //* Oturum yoksa (401) giriş sayfasına yönlendirir ve null döndürür.
+//* Müşteri hesabıyla yönetim sayfasına gelinirse müşteri sayfasına (account.html) gönderir;
+//* yönetim ekranları sadece yönetici (Admin) ve görevli (Staff) içindir.
 async function requireSession() {
     try {
         const user = await api.getCurrentUser();
+
+        if (user.role === "Customer") {
+            window.location.replace("/account.html");
+            return null;
+        }
+
         showUserInMenu(user);
         return user;
     } catch (error) {

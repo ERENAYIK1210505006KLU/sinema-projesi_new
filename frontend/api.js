@@ -54,9 +54,15 @@ async function apiRequest(url, options = {}) {
             ? Object.values(data.errors).flat().join(" ")
             : "";
 
+        //* 403: Giriş yapılmış ama bu işlem için yetki yok (ör. müşteri yönetim adresine girdi).
+        const forbiddenMessage = response.status === 403
+            ? "Bu işlem için yetkiniz yok."
+            : "";
+
         const error = new Error(
             data?.message ||
             validationMessages ||
+            forbiddenMessage ||
             `İşlem tamamlanamadı. Hata kodu: ${response.status}`
         );
 
@@ -81,6 +87,8 @@ const api = {
     // ---- Giriş / Çıkış ----
     login: (username, password) =>
         apiRequest("/api/auth/login", jsonBody("POST", { username, password })),
+    //* Müşteri kaydı: { fullName, email, password } → kayıttan sonra oturum da açılır.
+    register: (account) => apiRequest("/api/auth/register", jsonBody("POST", account)),
     logout: () => apiRequest("/api/auth/logout", { method: "POST" }),
     getCurrentUser: () => apiRequest("/api/auth/me"),
 

@@ -49,10 +49,12 @@ public static class DbInitializer
                 "dotnet user-secrets set \"SeedUser:Password\" \"şifreniz\"");
         }
 
-        // Önce bu kullanıcı adıyla arar; bulamazsa ilk kayıtlı kullanıcıyı (eski hesap) alır.
+        // Önce bu kullanıcı adıyla arar; bulamazsa ilk kayıtlı personel hesabını (eski hesap) alır.
+        // Müşteri hesapları burada hiçbir zaman yöneticiye dönüştürülmez.
         var user = await context.Users
                        .FirstOrDefaultAsync(u => u.Username == username)
                    ?? await context.Users
+                       .Where(u => u.Role != UserRoles.Customer)
                        .OrderBy(u => u.Id)
                        .FirstOrDefaultAsync();
 
@@ -62,6 +64,7 @@ public static class DbInitializer
             {
                 Username = username,
                 FullName = fullName,
+                Role = UserRoles.Admin,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(password)
             });
 
@@ -71,6 +74,9 @@ public static class DbInitializer
 
         user.Username = username;
         user.FullName = fullName;
+
+        // Ayarlardaki hesap sistemin yöneticisidir.
+        user.Role = UserRoles.Admin;
 
         // Verify, ayardaki şifre ile kayıtlı hash'in eşleşip eşleşmediğine bakar.
         // Eşleşmiyorsa şifre değişmiş demektir; yeni hash'i kaydederiz.

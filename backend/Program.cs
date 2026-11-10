@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.AspNetCore.Authorization;
+using Sinema.Api.Models;
 
 //* Frontend klasöründeki dosyaları tarayıcıya sunmak için kullanılır.
 using Microsoft.Extensions.FileProviders;
@@ -14,12 +15,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")
     ));
 
-//* AuthorizeFilter, bütün API uç noktalarını varsayılan olarak girişe kapatır.
-//* Giriş yapmadan sadece [AllowAnonymous] olan login isteği çalışır.
-builder.Services.AddControllers(options =>
-{
-    options.Filters.Add(new AuthorizeFilter());
-});
+builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -54,7 +50,20 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+//* YETKİ KURALI (FallbackPolicy = "varsayılan kural"):
+//* Üstünde hiçbir yetki etiketi olmayan her API adresi SADECE yönetici (Admin) ve
+//* görevli (Staff) rolüne açıktır. Yani film, seans, satış, rapor, muhasebe gibi
+//* bütün yönetim adresleri müşteriye kapalıdır; müşteri girerse 403 alır.
+//* Etiketi olan adresler kendi kuralını kullanır:
+//*   [AllowAnonymous]  → herkese açık (giriş, kayıt, ziyaretçi programı)
+//*   [Authorize]       → giriş yapmış herkes (müşteri de)
+//* Yeni bir yönetim adresi eklendiğinde etiket yazmayı unutsak bile güvenli tarafta kalırız.
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireRole(UserRoles.Admin, UserRoles.Staff)
+        .Build();
+});
 
 var app = builder.Build();
 

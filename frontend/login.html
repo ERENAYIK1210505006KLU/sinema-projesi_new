@@ -20,11 +20,11 @@
         <!-- sayfadaki başlık, form, giriş alanları ve butonu oluşturduk -->
 
         <h1>Sinema Gişesi</h1>
-        <p>Devam etmek için görevli hesabınızla giriş yapın.</p>
+        <p>Görevli, yönetici veya müşteri hesabınızla giriş yapın.</p>
 
         <form id="login-form">
             <div class="form-group">
-                <label for="username">Kullanıcı adı</label>
+                <label for="username">Kullanıcı adı veya e-posta</label>
                 <input
                     type="text"
                     id="username"
@@ -51,6 +51,10 @@
         </form>
 
         <!-- Giriş yapmadan da açılabilen ziyaretçi (lobi) ekranı -->
+        <!-- Müşteri hesabı yoksa kayıt sayfasına; giriş yapmadan da ziyaretçi ekranına gidilebilir -->
+        <p class="login-visitor-link">
+            Hesabınız yok mu? <a href="register.html">Müşteri olarak kayıt olun</a>
+        </p>
         <p class="login-visitor-link">
             <a href="visitor.html">Seans programını görüntüle (ziyaretçi ekranı)</a>
         </p>

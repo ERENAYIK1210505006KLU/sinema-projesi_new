@@ -25,8 +25,8 @@ loginForm.addEventListener("submit", async function (event) {
 
         document.getElementById("password").value = "";
 
-        // başarılı girişten sonra ana sayfaya (bugünün seansları) yönlendirdik.
-        window.location.replace("/index.html");
+        //* Müşteri kendi sayfasına, görevli/yönetici yönetim ana sayfasına gider.
+        window.location.replace(user.role === "Customer" ? "/account.html" : "/index.html");
     } catch (error) {
         // İş kuralı 8: mesaj, kullanıcı adının mı şifrenin mi yanlış olduğunu söylemez.
         if (error.status === 401) {

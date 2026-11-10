@@ -2045,3 +2045,62 @@ body.visitor-page {
         text-align: left;
     }
 }
+
+/* =====================================================================
+   MÜŞTERİ SAYFALARI (register.html, account.html)
+   Giriş sayfasıyla aynı perde zeminini ve beyaz kartı kullanır.
+   ===================================================================== */
+.account-container {
+    max-width: 480px;
+}
+
+.account-brand {
+    margin: 0 0 6px !important;
+    color: var(--amber-dark) !important;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.account-container h1 {
+    margin-bottom: 4px;
+}
+
+.account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 0 24px;
+}
+
+.account-actions > * {
+    flex: 1 1 160px;
+    width: auto !important;
+    margin: 0 !important;
+    text-align: center;
+}
+
+.account-soon {
+    padding: 16px 18px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+}
+
+.account-soon h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.account-soon ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+}
+
+#register-message.is-error,
+#account-message {
+    color: var(--danger);
+}
