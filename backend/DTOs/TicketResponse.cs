@@ -25,7 +25,17 @@ public class TicketResponse
 
 
 
-    public int UserId { get; set; }
+    // gişede satan görevli (online satışta boş)
+    public int? UserId { get; set; }
+
+    // satış kanalı: BoxOffice (gişe) veya Online
+    public string SalesChannel { get; set; } = string.Empty;
+
+    // online bilet kodu (gişe biletlerinde boş)
+    public string? Code { get; set; }
+
+    // online alışverişteki e-posta (gişe biletlerinde boş)
+    public string? CustomerEmail { get; set; }
 
     public DateTime SoldAt { get; set; }
 

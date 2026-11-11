@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Online bilet satın alma sayfası (müşteri tarafı). Giriş GEREKTİRMEZ.
+* Akış: Gün seç → Seans seç → Koltuk(lar) seç → Bilgiler → Satın al → Bilet kodları
+* Müşteri hesabıyla giriş yapılmışsa biletler hesaba bağlanır ("Biletlerim"de görünür).
+* Misafir olarak alınırsa ad soyad ve e-posta istenir.
+* shop.js; /api/visitor/program, /api/shop/sessions/{id} ve /api/shop/tickets adreslerini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinema Gişesi — Bilet Al</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="shop.js" defer></script>
+</head>
+
+<body class="shop-page">
+    <header class="shop-header">
+        <a class="shop-brand" href="shop.html">Sinema Gişesi</a>
+        <nav id="shop-nav" class="shop-nav" aria-label="Hesap"></nav>
+    </header>
+
+    <main class="shop-main">
+
+        <!--* 1) GÜN VE SEANS SEÇİMİ -->
+        <section id="step-sessions">
+            <h1>Bilet al</h1>
+            <p class="muted">Gün seçin, sonra izlemek istediğiniz seansın saatine tıklayın.</p>
+
+            <div id="shop-days" class="shop-days" role="group" aria-label="Gün seçimi"></div>
+
+            <p id="sessions-message" class="shop-message" role="status" aria-live="polite"></p>
+
+            <ul id="shop-movies" class="shop-movies"></ul>
+        </section>
+
+        <!--* 2) KOLTUK SEÇİMİ VE SATIN ALMA -->
+        <section id="step-seats" hidden>
+            <button type="button" id="back-to-sessions" class="secondary small-button">← Seanslara dön</button>
+
+            <div id="session-head" class="shop-session-head"></div>
+
+            <div class="shop-buy-layout">
+                <div>
+                    <ul class="seat-legend">
+                        <li><span class="legend-box free"></span> Boş</li>
+                        <li><span class="legend-box sold"></span> Dolu</li>
+                        <li><span class="legend-box selected"></span> Seçili</li>
+                    </ul>
+
+                    <div id="seats-container" class="seat-map"></div>
+                    <p id="seats-message" class="shop-message" role="status" aria-live="polite"></p>
+                </div>
+
+                <aside class="panel shop-summary">
+                    <h2>Sepet</h2>
+                    <p id="summary-seats" class="muted">Koltuk seçmediniz. (En fazla 6)</p>
+                    <p class="shop-total"><span>Toplam</span> <strong id="summary-total">₺0,00</strong></p>
+
+                    <form id="buy-form">
+                        <!--* Müşteri girişliyse bilgiler hesaptan gelir; misafirse bu alanlar görünür -->
+                        <p id="buyer-account" class="shop-buyer-account" hidden></p>
+
+                        <div id="guest-fields">
+                            <div class="form-group">
+                                <label for="guest-name">Ad soyad</label>
+                                <input type="text" id="guest-name" autocomplete="name" maxlength="100">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="guest-email">E-posta</label>
+                                <input type="email" id="guest-email" autocomplete="email" maxlength="100">
+                            </div>
+
+                            <p class="shop-hint">
+                                Hesabınız varsa <a href="login.html">giriş yapın</a>; biletleriniz hesabınızda görünsün.
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="buyer-phone">Telefon <span class="muted">(isteğe bağlı)</span></label>
+                            <input type="tel" id="buyer-phone" autocomplete="tel" maxlength="20">
+                        </div>
+
+                        <button type="submit" id="buy-button" disabled>Satın al</button>
+                    </form>
+
+                    <p id="buy-message" class="shop-message is-error" role="status" aria-live="polite"></p>
+                </aside>
+            </div>
+        </section>
+
+        <!--* 3) SONUÇ: BİLET KODLARI -->
+        <section id="step-done" hidden>
+            <div class="panel shop-done">
+                <p class="shop-done-badge">✓ Satın alma tamamlandı</p>
+                <h1 id="done-title">Biletleriniz hazır</h1>
+                <p id="done-details" class="muted"></p>
+
+                <ul id="done-tickets" class="shop-codes"></ul>
+
+                <p class="shop-hint">Girişte bilet kodunuzu gişe görevlisine göstermeniz yeterlidir.</p>
+
+                <div class="shop-done-actions">
+                    <button type="button" id="buy-again">Başka bilet al</button>
+                    <a id="done-account-link" class="button-link secondary" href="account.html" hidden>Hesabıma git</a>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

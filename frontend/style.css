@@ -2104,3 +2104,321 @@ body.visitor-page {
 #account-message {
     color: var(--danger);
 }
+
+/* =====================================================================
+   ONLINE BİLET (shop.html)
+   Müşteri tarafı: üstte mor şerit, altında açık zemin üzerinde film kartları.
+   Koltuk haritası gişe ekranıyla aynı stilleri (.seat-map, .seat-button) kullanır.
+   ===================================================================== */
+/* place-items: normal → giriş sayfasının "ortala" kuralını (body:not(.management-page)) eziyoruz */
+body.shop-page {
+    display: block;
+    place-items: normal;
+    padding: 0;
+    background: var(--paper);
+}
+
+.shop-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    padding: 16px clamp(16px, 4vw, 48px);
+    background: var(--plum);
+}
+
+.shop-brand {
+    color: var(--amber);
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.shop-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+}
+
+.shop-nav a {
+    color: #e9e4f4;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.shop-nav a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.shop-main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px clamp(16px, 4vw, 40px) 56px;
+}
+
+.shop-main h1 {
+    margin-bottom: 4px;
+}
+
+.shop-message {
+    min-height: 1.5em;
+    color: var(--muted);
+}
+
+.shop-message.is-error {
+    color: var(--danger);
+}
+
+/* Gün seçimi: yatay kaydırılabilen kısa düğmeler */
+.shop-days {
+    display: flex;
+    gap: 8px;
+    margin: 18px 0 8px;
+    padding-bottom: 4px;
+    overflow-x: auto;
+}
+
+.shop-day {
+    display: grid;
+    flex: 0 0 auto;
+    min-width: 84px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: center;
+}
+
+.shop-day span {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.shop-day.is-active {
+    border-color: var(--plum);
+    background: var(--plum);
+    color: #ffffff;
+}
+
+.shop-day.is-active span {
+    color: #cfc6e2;
+}
+
+/* Film kartları */
+.shop-movies {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shop-movie {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.shop-poster.poster-placeholder {
+    padding: 8px;
+    font-size: 13px;
+}
+
+.shop-movie-body h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.shop-movie-body > p {
+    margin: 2px 0 12px;
+}
+
+.shop-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.shop-time {
+    display: grid;
+    gap: 2px;
+    min-width: 128px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    text-align: left;
+}
+
+.shop-time strong {
+    font-family: var(--font-display);
+    font-size: 20px;
+}
+
+.shop-time span {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.shop-time:hover:not(:disabled) {
+    border-color: var(--amber);
+    background: #fff7e8;
+}
+
+.shop-time:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Koltuk seçimi */
+.shop-session-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 16px 0 20px;
+}
+
+.shop-poster-small.poster {
+    width: 64px;
+    flex: 0 0 64px;
+}
+
+.shop-poster-small.poster-placeholder {
+    padding: 0;
+    font-size: 0;
+}
+
+.shop-session-head h1 {
+    margin: 0;
+}
+
+.shop-session-head p {
+    margin: 2px 0 0;
+}
+
+.shop-buy-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: 24px;
+    align-items: start;
+}
+
+.shop-summary h2 {
+    margin-top: 0;
+}
+
+.shop-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.shop-total strong {
+    font-family: var(--font-display);
+    font-size: 26px;
+}
+
+.shop-buyer-account {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    font-size: 14px;
+}
+
+.shop-hint {
+    margin: -4px 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#buy-button {
+    width: 100%;
+    padding: 12px;
+}
+
+/* Sonuç kartı ve bilet kodları */
+.shop-done {
+    max-width: 560px;
+    margin: 12px auto 0;
+    text-align: center;
+}
+
+.shop-done-badge {
+    margin: 0 0 6px;
+    color: var(--success);
+    font-weight: 700;
+}
+
+.shop-codes {
+    display: grid;
+    gap: 8px;
+    margin: 20px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shop-codes li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px dashed var(--plum-soft);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+}
+
+.shop-codes strong {
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 0.08em;
+}
+
+.shop-done-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+@media (max-width: 760px) {
+    .shop-buy-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .shop-movie {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .shop-poster.poster-placeholder {
+        padding: 0;
+        font-size: 0;
+    }
+
+    .shop-time {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+}
+
+/* hidden niteliği her zaman gizlesin. (Örn. .button-link "display: inline-flex" verdiği
+   için hidden yazılmış bir bağlantı yine de görünüyordu.) */
+[hidden] {
+    display: none !important;
+}

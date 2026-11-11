@@ -83,12 +83,30 @@ public class AppDbContext : DbContext
         .HasForeignKey(ticket => ticket.SessionId)
         .OnDelete(DeleteBehavior.Restrict);
 
-    // Satışı yapan kullanıcı ile bileti ilişkilendir.
+    // Gişede satışı yapan görevli ile bileti ilişkilendir (online satışta boş olabilir).
     modelBuilder.Entity<Ticket>()
         .HasOne<User>()
         .WithMany()
         .HasForeignKey(ticket => ticket.UserId)
         .OnDelete(DeleteBehavior.Restrict);
+
+    // Bileti online alan müşteri hesabı ile bileti ilişkilendir (misafirde boş).
+    modelBuilder.Entity<Ticket>()
+        .HasOne<User>()
+        .WithMany()
+        .HasForeignKey(ticket => ticket.CustomerUserId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Satış kanalı sütununa veritabanı varsayılanı: bu özellikten ÖNCE satılmış
+    // eski biletler migration sırasında "BoxOffice" (gişe) olarak işaretlenir.
+    modelBuilder.Entity<Ticket>()
+        .Property(ticket => ticket.SalesChannel)
+        .HasDefaultValue(TicketChannels.BoxOffice);
+
+    // Online bilet kodu benzersiz olmalı (gişe biletlerinde boş; boş değerler birbirini engellemez).
+    modelBuilder.Entity<Ticket>()
+        .HasIndex(ticket => ticket.Code)
+        .IsUnique();
 
         modelBuilder.Entity<Movie>()
     .HasOne<Genre>()

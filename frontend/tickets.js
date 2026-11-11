@@ -36,7 +36,10 @@ async function loadTickets() {
 
             const customer = document.createElement("p");
             customer.className = "ticket-customer";
-            customer.textContent = ticket.customerName;
+            //* Online alınan biletlerde kanal ve bilet kodu da görünsün.
+            customer.textContent = ticket.salesChannel === "Online"
+                ? `${ticket.customerName} · Online (${ticket.code})`
+                : ticket.customerName;
 
             const details = document.createElement("div");
             details.className = "ticket-details";

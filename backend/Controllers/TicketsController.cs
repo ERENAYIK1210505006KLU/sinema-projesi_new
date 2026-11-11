@@ -12,10 +12,12 @@ namespace Sinema.Api.Controllers;
 // Bilet işlemlerine gelen API isteklerini karşılar.
 
 
+//* Etiket yok → Program.cs'teki varsayılan kural geçerli: sadece yönetici ve görevli.
+//* (Eskiden burada [Authorize] vardı; o "giriş yapan herkes" demek olduğu için
+//*  müşteri hesabı da bütün biletleri görüp iptal edebilirdi. Kaldırdık.)
 [ApiController]
 [Route("api/tickets")]
 [Produces("application/json")]
-[Authorize]
 public class TicketsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -128,6 +130,7 @@ var userExists = await _context.Users
         SeatNumber = request.SeatNumber,
         CustomerName = request.CustomerName.Trim(),
         UserId = userId,
+        SalesChannel = TicketChannels.BoxOffice,
         SoldAt = DateTime.Now,
         SalePrice = session.Price
     };
@@ -186,6 +189,9 @@ public async Task<IActionResult> GetTickets(
     SeatNumber = t.SeatNumber,
     CustomerName = t.CustomerName,
     UserId = t.UserId,
+    SalesChannel = t.SalesChannel,
+    Code = t.Code,
+    CustomerEmail = t.CustomerEmail,
     SoldAt = t.SoldAt,
     SalePrice = t.SalePrice
 };
@@ -232,6 +238,9 @@ public async Task<IActionResult> GetTickets(
     SeatNumber = t.SeatNumber,
     CustomerName = t.CustomerName,
     UserId = t.UserId,
+    SalesChannel = t.SalesChannel,
+    Code = t.Code,
+    CustomerEmail = t.CustomerEmail,
     SoldAt = t.SoldAt,
     SalePrice = t.SalePrice
 })

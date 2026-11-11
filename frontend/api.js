@@ -27,8 +27,12 @@ async function apiRequest(url, options = {}) {
     //* Oturum düşmüşse (401) kullanıcıyı giriş sayfasına yollar.
     //* Login isteğinin kendisi ve zaten giriş sayfasındaysak yönlendirme yapılmaz,
     //* yoksa sayfa sonsuz döngüde yenilenirdi.
+    //* Giriş yapmadan da açılabilen sayfalarda (giriş, kayıt, online bilet, ziyaretçi ekranı)
+    //* 401 normaldir: kullanıcı misafirdir. Bu sayfalarda giriş sayfasına yönlendirmiyoruz.
+    const PUBLIC_PAGES = ["login.html", "register.html", "shop.html", "visitor.html"];
     const isLoginRequest = url === "/api/auth/login";
-    const isOnLoginPage = window.location.pathname.endsWith("login.html");
+    const currentPage = window.location.pathname.split("/").pop();
+    const isOnLoginPage = PUBLIC_PAGES.includes(currentPage);
 
     if (response.status === 401 && !isLoginRequest && !isOnLoginPage) {
         window.location.replace("/login.html");
@@ -159,6 +163,10 @@ const api = {
     getAccountingSummary: (from, to) => apiRequest(
         `/api/accounting/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
     ),
+
+    //* Online bilet (giriş gerektirmez; müşteri girişliyse bilet hesaba bağlanır)
+    getShopSession: (id) => apiRequest(`/api/shop/sessions/${id}`),
+    buyTickets: (order) => apiRequest("/api/shop/tickets", jsonBody("POST", order)),
 
     //* Ziyaretçi ekranı (giriş gerektirmez). Tarih verilmezse bugünün kalan seansları gelir.
     getVisitorProgram: (date) => apiRequest(

@@ -215,12 +215,30 @@ namespace Sinema.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Code")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerEmail")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CustomerName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CustomerPhone")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CustomerUserId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("SalePrice")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("SalesChannel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("BoxOffice");
 
                     b.Property<int>("SeatNumber")
                         .HasColumnType("INTEGER");
@@ -235,10 +253,15 @@ namespace Sinema.Api.Migrations
                     b.Property<DateTime>("SoldAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("UserId")
+                    b.Property<int?>("UserId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerUserId");
 
                     b.HasIndex("UserId");
 
@@ -328,6 +351,11 @@ namespace Sinema.Api.Migrations
 
             modelBuilder.Entity("Sinema.Api.Models.Ticket", b =>
                 {
+                    b.HasOne("Sinema.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Sinema.Api.Models.Session", null)
                         .WithMany()
                         .HasForeignKey("SessionId")
@@ -337,8 +365,7 @@ namespace Sinema.Api.Migrations
                     b.HasOne("Sinema.Api.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }
