@@ -164,6 +164,9 @@ const api = {
         `/api/accounting/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
     ),
 
+    //* Müşterinin kendi biletleri (sadece müşteri hesabı): yaklaşan ve geçmiş
+    getMyTickets: () => apiRequest("/api/me/tickets"),
+
     //* Online bilet (giriş gerektirmez; müşteri girişliyse bilet hesaba bağlanır)
     getShopSession: (id) => apiRequest(`/api/shop/sessions/${id}`),
     buyTickets: (order) => apiRequest("/api/shop/tickets", jsonBody("POST", order)),

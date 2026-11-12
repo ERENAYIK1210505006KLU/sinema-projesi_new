@@ -2422,3 +2422,117 @@ body.shop-page {
 [hidden] {
     display: none !important;
 }
+
+/* =====================================================================
+   MÜŞTERİ PANELİ — BİLETLERİM (account.html)
+   ===================================================================== */
+.account-section {
+    margin-top: 28px;
+}
+
+.account-section h2 {
+    margin-bottom: 12px;
+}
+
+.booking-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.booking-card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--amber);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+/* Geçmiş (izlenmiş) seanslar soluk ve gri kenarlı */
+.booking-card.is-past {
+    border-left-color: var(--line);
+    background: #faf9fc;
+}
+
+.booking-card.is-past .booking-poster {
+    filter: grayscale(0.6);
+    opacity: 0.8;
+}
+
+.booking-poster.poster-placeholder {
+    padding: 6px;
+    font-size: 11px;
+}
+
+.booking-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.booking-head h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.booking-total {
+    white-space: nowrap;
+}
+
+.booking-body > p {
+    margin: 2px 0 10px;
+}
+
+.booking-seats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.booking-seats li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1px dashed var(--plum-soft);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    font-size: 14px;
+}
+
+.booking-seats span {
+    font-family: var(--font-display);
+    letter-spacing: 0.06em;
+}
+
+.booking-badge {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    .booking-card {
+        grid-template-columns: 52px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .booking-poster.poster-placeholder {
+        padding: 0;
+        font-size: 0;
+    }
+}

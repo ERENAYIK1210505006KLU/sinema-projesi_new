@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="tr">
 <!--
-* Müşteri hesabı sayfası ("Hesabım"). Sadece müşteri rolündeki kullanıcılar içindir.
-* Şimdilik hesap bilgilerini gösterir; sonraki adımlarda online bilet alma,
-* biletlerim (geçmiş filmler) ve kampanyalar bu sayfadan açılacak.
-* account.js dosyası GET /api/auth/me adresini kullanır.
+* Müşteri paneli ("Hesabım"). Sadece müşteri rolündeki kullanıcılar içindir.
+* Üstte özet (bilet sayısı, gittiği film sayısı, toplam harcama), altında:
+*   - Yaklaşan biletlerim: henüz başlamamış seanslar ve bilet kodları
+*   - Gittiğim filmler: geçmiş seanslar
+* account.js dosyası GET /api/auth/me ve GET /api/me/tickets adreslerini kullanır.
 -->
 <head>
     <meta charset="UTF-8">
@@ -14,28 +15,65 @@
     <link rel="stylesheet" href="style.css">
 
     <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
     <script src="account.js" defer></script>
 </head>
-<body>
-    <main class="login-container account-container">
-        <p class="account-brand">Sinema Gişesi</p>
+
+<body class="shop-page">
+    <header class="shop-header">
+        <a class="shop-brand" href="shop.html">Sinema Gişesi</a>
+        <nav class="shop-nav" aria-label="Müşteri menüsü">
+            <a href="shop.html">Bilet al</a>
+            <a href="#" id="account-logout">Çıkış yap</a>
+        </nav>
+    </header>
+
+    <main class="shop-main">
         <h1 id="account-greeting">Hesabım</h1>
         <p id="account-email" class="muted"></p>
 
-        <nav class="account-actions" aria-label="Müşteri menüsü">
-            <a class="button-link" href="shop.html">Bilet al</a>
-            <button type="button" id="account-logout" class="secondary">Çıkış yap</button>
-        </nav>
+        <p id="account-message" class="shop-message is-error" role="status" aria-live="polite"></p>
 
-        <section class="account-soon">
-            <h2>Yakında</h2>
-            <ul>
-                <li>Biletlerim ve gittiğim filmler</li>
-                <li>Size özel kampanyalar</li>
-            </ul>
+        <section id="account-content" hidden>
+            <!--* Özet kutuları -->
+            <div class="stat-row">
+                <div class="stat-box">
+                    <span class="stat-label">Toplam bilet</span>
+                    <strong id="stat-tickets" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Gittiğim film</span>
+                    <strong id="stat-movies" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Toplam harcama</span>
+                    <strong id="stat-spent" class="stat-value">₺0,00</strong>
+                </div>
+            </div>
+
+            <section class="account-section" aria-labelledby="upcoming-heading">
+                <div class="section-header">
+                    <h2 id="upcoming-heading">Yaklaşan biletlerim</h2>
+                    <a class="button-link small-button" href="shop.html">Bilet al</a>
+                </div>
+
+                <p id="upcoming-empty" class="muted" hidden>
+                    Yaklaşan biletiniz yok. <a href="shop.html">Seanslara göz atın</a>.
+                </p>
+
+                <ul id="upcoming-list" class="booking-list"></ul>
+            </section>
+
+            <section class="account-section" aria-labelledby="past-heading">
+                <h2 id="past-heading">Gittiğim filmler</h2>
+
+                <p id="past-empty" class="muted" hidden>Henüz gittiğiniz bir film yok.</p>
+
+                <ul id="past-list" class="booking-list"></ul>
+            </section>
         </section>
-
-        <p id="account-message" role="status" aria-live="polite"></p>
     </main>
 </body>
 </html>
