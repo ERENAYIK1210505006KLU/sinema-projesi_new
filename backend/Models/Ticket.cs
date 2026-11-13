@@ -45,4 +45,8 @@ public class Ticket
 
     // biletin satıldığı andaki fiyat (seans fiyatı sonradan değişse de rapor doğru kalır)
     public decimal SalePrice { get; set; }
+
+    // online alışverişte kullanılan kampanya (kampanyasız biletlerde boş).
+    // Kampanya indirimi SalePrice'a zaten yansıtılmıştır; bu alan "hangi kampanyayla alındı" bilgisidir.
+    public int? CampaignId { get; set; }
 }

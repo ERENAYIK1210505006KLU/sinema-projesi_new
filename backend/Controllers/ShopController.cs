@@ -7,12 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
 //* ONLINE BİLET SATIŞI (müşteri tarafı)
 //* GET  /api/shop/sessions/5  → seansın bilgisi ve koltuk haritası (dolu/boş)
-//* POST /api/shop/tickets     → bilet satın alma (hesapla veya misafir olarak)
+//* POST /api/shop/tickets     → bilet satın alma (hesapla veya misafir olarak, isteğe bağlı kampanya koduyla)
+//* Müşteri kampanyaları (liste ve kod kontrolü) CustomerCampaignsController'dadır.
 //*
 //* Seans listesi için ziyaretçi ekranının adresi (/api/visitor/program) kullanılıyor.
 //* [AllowAnonymous]: misafir de bilet alabilmeli. Giriş yapılmışsa çerez yine okunur,
@@ -103,6 +105,8 @@ public class ShopController : ControllerBase
     //   - Seans var olmalı ve henüz başlamamış olmalı.
     //   - Koltuklar salonun içinde olmalı, istekte aynı koltuk iki kez yazılamaz, dolu koltuk alınamaz.
     //   - Misafirse ad ve e-posta zorunlu. Müşteri hesabıyla giriş yapılmışsa bilgiler hesaptan alınır.
+    //   - Kampanya kodu sadece müşteri hesabıyla kullanılabilir. İndirim burada YENİDEN hesaplanır;
+    //     tarayıcının gösterdiği tutara güvenilmez (biri isteği değiştirip fiyatı düşüremesin).
     //   - Bütün koltuklar TEK SaveChangesAsync ile kaydedilir: biri dolu çıkarsa hiçbiri satılmaz.
     [HttpPost("tickets")]
     public async Task<IActionResult> BuyTickets([FromBody] OnlineTicketRequest request)
@@ -191,10 +195,38 @@ public class ShopController : ControllerBase
             customerEmail = request.CustomerEmail.Trim().ToLowerInvariant();
         }
 
+        // Kampanya kodu: her biletin fiyatını kampanyaya göre hesapla (kod yoksa hepsi seans fiyatı)
+        Campaign? campaign = null;
+        var prices = Enumerable.Repeat(session.Price, seats.Count).ToList();
+
+        if (!string.IsNullOrWhiteSpace(request.CampaignCode))
+        {
+            if (customerUserId is null)
+            {
+                return BadRequest(new ErrorResponse { Message = "Kampanyalardan yararlanmak için giriş yapın." });
+            }
+
+            var code = CampaignPricing.NormalizeCode(request.CampaignCode);
+
+            campaign = await _context.Campaigns
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Code == code);
+
+            var campaignError = CampaignPricing.Validate(campaign, seats.Count);
+
+            if (campaignError is not null)
+            {
+                return BadRequest(new ErrorResponse { Message = campaignError });
+            }
+
+            prices = CampaignPricing.CalculatePrices(campaign!, session.Price, seats.Count);
+        }
+
         var phone = string.IsNullOrWhiteSpace(request.CustomerPhone) ? null : request.CustomerPhone.Trim();
         var now = DateTime.Now;
 
-        var tickets = seats.Select(seat => new Ticket
+        // Select'in ikinci parametresi (index) koltuğun sırasıdır; fiyatı prices listesinden aynı sırayla alırız.
+        var tickets = seats.Select((seat, index) => new Ticket
         {
             SessionId = session.Id,
             SeatRow = seat.Row,
@@ -207,7 +239,8 @@ public class ShopController : ControllerBase
             SalesChannel = TicketChannels.Online,
             Code = CreateTicketCode(),
             SoldAt = now,
-            SalePrice = session.Price
+            SalePrice = prices[index],
+            CampaignId = campaign?.Id
         }).ToList();
 
         _context.Tickets.AddRange(tickets);
@@ -231,6 +264,9 @@ public class ShopController : ControllerBase
             .Select(movie => movie.Title)
             .FirstAsync();
 
+        var subtotal = session.Price * tickets.Count;
+        var totalPrice = tickets.Sum(ticket => ticket.SalePrice);
+
         return StatusCode(StatusCodes.Status201Created, new
         {
             MovieTitle = movieTitle,
@@ -239,14 +275,20 @@ public class ShopController : ControllerBase
             CustomerName = customerName,
             CustomerEmail = customerEmail,
             IsGuest = customerUserId is null,
-            TotalPrice = tickets.Sum(ticket => ticket.SalePrice),
+            // ara toplam: indirimsiz tutar, indirim: kampanyanın kazandırdığı, toplam: ödenen tutar
+            Subtotal = subtotal,
+            Discount = subtotal - totalPrice,
+            TotalPrice = totalPrice,
+            CampaignName = campaign?.Name,
+            CampaignCode = campaign?.Code,
             Tickets = tickets.Select(ticket => new
             {
                 ticket.Id,
                 ticket.Code,
                 ticket.SeatRow,
                 ticket.SeatNumber,
-                ticket.SalePrice
+                ticket.SalePrice,
+                IsGift = campaign?.Type == CampaignTypes.GiftTicket && ticket.SalePrice == 0
             })
         });
     }

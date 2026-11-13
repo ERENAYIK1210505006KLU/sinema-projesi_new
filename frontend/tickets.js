@@ -41,6 +41,19 @@ async function loadTickets() {
                 ? `${ticket.customerName} · Online (${ticket.code})`
                 : ticket.customerName;
 
+            //* Kampanyalı biletlerde kampanya adı; hediye bilette "Hediye bilet" etiketi
+            if (ticket.campaignName) {
+                const isGift = ticket.campaignType === "GiftTicket" && ticket.salePrice === 0;
+
+                const campaign = document.createElement("span");
+                campaign.className = "campaign-tag";
+                campaign.textContent = isGift
+                    ? `Hediye bilet · ${ticket.campaignName}`
+                    : `Kampanya · ${ticket.campaignName}`;
+
+                customer.append(" ", campaign);
+            }
+
             const details = document.createElement("div");
             details.className = "ticket-details";
 

@@ -12,7 +12,7 @@ namespace Sinema.Api.Controllers;
 //* GET    /api/campaigns/5    → tek kampanyayı getirir
 //* POST   /api/campaigns      → yeni kampanya ekler
 //* PUT    /api/campaigns/5    → kampanyayı günceller (durdurma / yeniden başlatma dahil)
-//* DELETE /api/campaigns/5    → kampanyayı siler
+//* DELETE /api/campaigns/5    → kampanyayı siler (biletlerde kullanılmadıysa)
 //* Görevli (Staff) ve müşteri (Customer) bu adreslere giremez: 403 döner.
 
 [ApiController]
@@ -105,6 +105,17 @@ public class CampaignsController : ControllerBase
         if (campaign is null)
         {
             return NotFound(new ErrorResponse { Message = "Kampanya bulunamadı." });
+        }
+
+        var isUsed = await _context.Tickets
+            .AnyAsync(ticket => ticket.CampaignId == id);
+
+        if (isUsed)
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Message = "Bu kampanya satılan biletlerde kullanıldığı için silinemez. Kampanyayı durdurabilirsiniz."
+            });
         }
 
         _context.Campaigns.Remove(campaign);

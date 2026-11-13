@@ -177,6 +177,11 @@ const api = {
     getShopSession: (id) => apiRequest(`/api/shop/sessions/${id}`),
     buyTickets: (order) => apiRequest("/api/shop/tickets", jsonBody("POST", order)),
 
+    //* Müşteri kampanyaları (sadece müşteri hesabı): geçerli kampanyalar ve kupon kodu kontrolü
+    //* check: { code, sessionId, seatCount } → { subtotal, discount, total, campaignName, code }
+    getActiveCampaigns: () => apiRequest("/api/shop/campaigns"),
+    checkCampaignCode: (check) => apiRequest("/api/shop/campaigns/check", jsonBody("POST", check)),
+
     //* Ziyaretçi ekranı (giriş gerektirmez). Tarih verilmezse bugünün kalan seansları gelir.
     getVisitorProgram: (date) => apiRequest(
         date ? `/api/visitor/program?date=${encodeURIComponent(date)}` : "/api/visitor/program"

@@ -41,4 +41,10 @@ public class TicketResponse
 
 //* Biletin satış fiyatını frontend'e göndermek için kullanılır.
     public decimal SalePrice {get; set; }
+
+    // bilet kampanyayla alındıysa kampanyanın adı ve türü (kampanyasız biletlerde boş)
+    // Türü "GiftTicket" ve fiyatı 0 olan bilet hediye bilettir.
+    public string? CampaignName { get; set; }
+
+    public string? CampaignType { get; set; }
 }

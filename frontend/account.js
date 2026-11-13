@@ -62,10 +62,30 @@ function createBookingCard(booking, isPast) {
             seat.appendChild(code);
         }
 
+        //* Hediye bilet kampanyasında ücretsiz verilen bilet
+        if (ticket.isGift) {
+            const gift = document.createElement("em");
+            gift.className = "campaign-tag";
+            gift.textContent = "Hediye";
+            seat.appendChild(gift);
+        }
+
         seats.appendChild(seat);
     }
 
-    body.append(head, meta, seats);
+    body.append(head, meta);
+
+    //* Bu seansın biletleri kampanyayla alındıysa kampanyanın adı
+    const campaignTicket = booking.tickets.find(ticket => ticket.campaignName);
+
+    if (campaignTicket) {
+        const campaign = document.createElement("p");
+        campaign.className = "booking-campaign";
+        campaign.textContent = `Kampanya: ${campaignTicket.campaignName}`;
+        body.appendChild(campaign);
+    }
+
+    body.appendChild(seats);
 
     if (isPast) {
         const badge = document.createElement("span");

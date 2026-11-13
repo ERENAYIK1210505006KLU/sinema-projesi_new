@@ -5,6 +5,7 @@
 * Akış: Gün seç → Seans seç → Koltuk(lar) seç → Bilgiler → Satın al → Bilet kodları
 * Müşteri hesabıyla giriş yapılmışsa biletler hesaba bağlanır ("Biletlerim"de görünür).
 * Misafir olarak alınırsa ad soyad ve e-posta istenir.
+* Müşteri girişliyse sepette kampanya / kupon kodu uygulanabilir (misafir kullanamaz).
 * shop.js; /api/visitor/program, /api/shop/sessions/{id} ve /api/shop/tickets adreslerini kullanır.
 -->
 <head>
@@ -60,7 +61,30 @@
                 <aside class="panel shop-summary">
                     <h2>Sepet</h2>
                     <p id="summary-seats" class="muted">Koltuk seçmediniz. (En fazla 6)</p>
-                    <p class="shop-total"><span>Toplam</span> <strong id="summary-total">₺0,00</strong></p>
+
+                    <!--* KAMPANYA / KUPON KODU: sadece müşteri girişliyken görünür.
+                        Formun DIŞINDA duruyor ki kod yazıp Enter'a basınca ödeme formu gönderilmesin. -->
+                    <div id="campaign-box" class="campaign-box" hidden>
+                        <label for="campaign-code">Kampanya / kupon kodu</label>
+                        <div class="campaign-input-row">
+                            <input type="text" id="campaign-code" maxlength="20" autocomplete="off"
+                                   placeholder="örn. KASIM20">
+                            <button type="button" id="apply-campaign" class="secondary small-button">Uygula</button>
+                        </div>
+                        <p id="campaign-message" class="campaign-message" role="status" aria-live="polite"></p>
+                    </div>
+
+                    <p id="campaign-guest" class="shop-hint" hidden>
+                        Kampanyalardan yararlanmak için <a href="login.html">giriş yapın</a>.
+                    </p>
+
+                    <!--* Kod geçerliyse: Ara toplam ve İndirim satırları (yoksa gizli) -->
+                    <div id="price-lines" class="price-lines" hidden>
+                        <p><span>Ara toplam</span> <span id="summary-subtotal"></span></p>
+                        <p class="price-discount"><span id="summary-discount-label">İndirim</span> <span id="summary-discount"></span></p>
+                    </div>
+
+                    <p class="shop-total"><span id="summary-total-label">Toplam</span> <strong id="summary-total">₺0,00</strong></p>
 
                     <form id="buy-form">
                         <!--* Müşteri girişliyse bilgiler hesaptan gelir; misafirse bu alanlar görünür -->
@@ -167,6 +191,7 @@
                 <p class="shop-done-badge">✓ Satın alma tamamlandı</p>
                 <h1 id="done-title">Biletleriniz hazır</h1>
                 <p id="done-details" class="muted"></p>
+                <p id="done-discount" class="done-discount" hidden></p>
 
                 <ul id="done-tickets" class="shop-codes"></ul>
 

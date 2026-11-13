@@ -259,6 +259,9 @@ namespace Sinema.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CampaignId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Code")
                         .HasColumnType("TEXT");
 
@@ -301,6 +304,8 @@ namespace Sinema.Api.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -395,6 +400,11 @@ namespace Sinema.Api.Migrations
 
             modelBuilder.Entity("Sinema.Api.Models.Ticket", b =>
                 {
+                    b.HasOne("Sinema.Api.Models.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Sinema.Api.Models.User", null)
                         .WithMany()
                         .HasForeignKey("CustomerUserId")

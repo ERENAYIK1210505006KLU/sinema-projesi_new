@@ -6,6 +6,7 @@ namespace Sinema.Api.DTOs;
 // Bir seferde aynı seanstan 1–6 koltuk alınabilir.
 // Müşteri hesabıyla giriş yapmışsa ad ve e-posta hesabından alınır, buradakiler dikkate alınmaz.
 // Misafir alışverişinde ad ve e-posta zorunludur (kontrolü controller yapar).
+// Kampanya kodu gönderilirse indirim backend'de yeniden hesaplanır (tarayıcıdaki tutara güvenilmez).
 public class OnlineTicketRequest
 {
     [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir seans seçiniz.")]
@@ -25,6 +26,10 @@ public class OnlineTicketRequest
 
     [MaxLength(20, ErrorMessage = "Telefon en fazla 20 karakter olabilir.")]
     public string? CustomerPhone { get; set; }
+
+    // isteğe bağlı kampanya / kupon kodu (sadece giriş yapmış müşteri kullanabilir)
+    [MaxLength(20, ErrorMessage = "Kampanya kodu en fazla 20 karakter olabilir.")]
+    public string? CampaignCode { get; set; }
 }
 
 // Seçilen tek bir koltuk: { "seatRow": "C", "seatNumber": 5 }

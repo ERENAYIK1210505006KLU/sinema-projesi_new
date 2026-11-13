@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Müşteri kampanyaları sayfası. Sadece müşteri hesabıyla giriş yapılmışsa açılır.
+* Şu an geçerli kampanyalar kart olarak listelenir; "Kodu kopyala" ile kod panoya alınır,
+* bilet alırken sepetteki "Kampanya / kupon kodu" alanına yapıştırılır.
+* (Yöneticinin kampanya yönetim sayfası campaigns.html'dir, bu sayfa onunla karışmasın.)
+* offers.js dosyası GET /api/auth/me ve GET /api/shop/campaigns adreslerini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinema Gişesi — Kampanyalar</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="offers.js" defer></script>
+</head>
+
+<body class="shop-page">
+    <header class="shop-header">
+        <a class="shop-brand" href="shop.html">Sinema Gişesi</a>
+        <nav class="shop-nav" aria-label="Müşteri menüsü">
+            <a href="shop.html">Bilet al</a>
+            <a href="account.html">Hesabım</a>
+            <a href="#" id="offers-logout">Çıkış yap</a>
+        </nav>
+    </header>
+
+    <main class="shop-main">
+        <h1>Kampanyalar</h1>
+        <p class="muted">
+            Beğendiğiniz kampanyanın kodunu kopyalayın, bilet alırken sepetteki
+            “Kampanya / kupon kodu” alanına yapıştırın.
+        </p>
+
+        <p id="offers-message" class="shop-message" role="status" aria-live="polite">Kampanyalar yükleniyor...</p>
+
+        <ul id="offers-list" class="offer-list"></ul>
+    </main>
+</body>
+</html>

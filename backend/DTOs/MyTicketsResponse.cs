@@ -49,4 +49,10 @@ public class MyTicketItem
     public string? Code { get; set; }
 
     public decimal SalePrice { get; set; }
+
+    // bilet kampanyayla alındıysa kampanyanın adı (yoksa boş)
+    public string? CampaignName { get; set; }
+
+    // hediye bilet mi? (hediye bilet kampanyasında ücretsiz verilen bilet)
+    public bool IsGift { get; set; }
 }

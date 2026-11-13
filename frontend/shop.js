@@ -4,6 +4,8 @@
 //* 2) Seans seçilir, koltuk haritası açılır (GET /api/shop/sessions/{id}); 1–6 koltuk seçilir
 //* 3) Satın al → POST /api/shop/tickets → bilet kodları gösterilir
 //* Müşteri hesabıyla giriş yapılmışsa ad/e-posta istenmez, biletler hesaba bağlanır.
+//* Müşteri sepette kampanya kodu uygulayabilir (POST /api/shop/campaigns/check).
+//* Ekrandaki indirim sadece bilgi içindir; asıl hesabı satın almada backend yeniden yapar.
 //* =====================================================================
 
 const MAX_SEATS = 6;      //* bir seferde alınabilecek en fazla koltuk (backend ile aynı)
@@ -23,6 +25,15 @@ const seatsContainer = document.getElementById("seats-container");
 const seatsMessage = document.getElementById("seats-message");
 const summarySeats = document.getElementById("summary-seats");
 const summaryTotal = document.getElementById("summary-total");
+const summaryTotalLabel = document.getElementById("summary-total-label");
+
+//* Kampanya / kupon kodu alanları
+const campaignBox = document.getElementById("campaign-box");
+const campaignGuest = document.getElementById("campaign-guest");
+const campaignCodeInput = document.getElementById("campaign-code");
+const applyCampaignButton = document.getElementById("apply-campaign");
+const campaignMessage = document.getElementById("campaign-message");
+const priceLines = document.getElementById("price-lines");
 
 const buyForm = document.getElementById("buy-form");
 const buyerAccount = document.getElementById("buyer-account");
@@ -45,6 +56,11 @@ let currentSession = null;     //* seçilen seans
 let selectedSeats = [];        //* seçilen koltuklar: [{ seatRow: "C", seatNumber: 5 }, ...]
 let selectedDay = todayAsDateString();
 
+//* Kampanya durumu
+let campaignCode = null;       //* müşterinin "Uygula" dediği kod (koltuk sayısı değişince yeniden kontrol edilir)
+let campaignResult = null;     //* kod geçerliyse backend'in hesapladığı ara toplam / indirim / ödenecek
+let campaignCheckNumber = 0;   //* üst üste istek gönderilirse sadece SONUNCUNUN cevabını kullanmak için sayaç
+
 const isCustomer = () => currentUser?.role === "Customer";
 
 // ---------------------------------------------------------------------
@@ -61,6 +77,7 @@ function renderNav() {
     };
 
     if (isCustomer()) {
+        addLink("Kampanyalar", "offers.html");
         addLink(`Hesabım (${currentUser.fullName})`, "account.html");
     } else if (currentUser) {
         //* Görevli/yönetici bu sayfayı açarsa yönetim paneline dönüş bağlantısı
@@ -187,6 +204,7 @@ async function openSession(sessionId) {
     seatsContainer.replaceChildren();
     seatsMessage.textContent = "Koltuklar yükleniyor...";
     updateSummary();
+    checkCampaign();   //* seans değişti, koltuk yok: eski indirim silinir (yazılan kod kalır)
 
     try {
         currentSession = await api.getShopSession(sessionId);
@@ -293,6 +311,8 @@ function createSeatButton(seat) {
         button.setAttribute("aria-pressed", String(isSelected));
         seatsMessage.textContent = `En fazla ${MAX_SEATS} koltuk seçebilirsiniz.`;
         updateSummary();
+        //* Koltuk sayısı değişti: indirim de değişir (ör. hediye bilet için bilet sayısı yetmeyebilir)
+        checkCampaign();
     });
 
     return button;
@@ -308,9 +328,111 @@ function updateSummary() {
         : `${selectedSeats.map(seat => seatLabel(seat.seatRow, seat.seatNumber)).join(", ")} · ` +
           `${count} × ${formatPrice(price)}`;
 
-    summaryTotal.textContent = formatPrice(count * price);
-    buyButton.disabled = count === 0;
+    //* Kampanya kodu geçerliyse "Ara toplam / İndirim (KOD) / Ödenecek", değilse sadece "Toplam"
+    if (campaignResult) {
+        document.getElementById("summary-subtotal").textContent = formatPrice(campaignResult.subtotal);
+        document.getElementById("summary-discount-label").textContent = `İndirim (${campaignResult.code})`;
+        document.getElementById("summary-discount").textContent = `−${formatPrice(campaignResult.discount)}`;
+        summaryTotalLabel.textContent = "Ödenecek";
+        summaryTotal.textContent = formatPrice(campaignResult.total);
+    } else {
+        summaryTotalLabel.textContent = "Toplam";
+        summaryTotal.textContent = formatPrice(count * price);
+    }
+
+    priceLines.hidden = !campaignResult;
+    //* Kod kontrol edilirken satın almayı beklet: ekrandaki tutar henüz güncel olmayabilir.
+    buyButton.disabled = count === 0 || applyCampaignButton.disabled;
 }
+
+// ---------------------------------------------------------------------
+// KAMPANYA / KUPON KODU (sadece müşteri)
+// ---------------------------------------------------------------------
+
+//* Kodu backend'e kontrol ettirir. Koltuk sayısı her değiştiğinde de çağrılır.
+async function checkCampaign() {
+    if (!campaignCode) {
+        return;
+    }
+
+    if (selectedSeats.length === 0) {
+        campaignCheckNumber++;          //* yolda olan eski kontrolün cevabı artık kullanılmasın
+        campaignResult = null;
+        applyCampaignButton.disabled = false;
+        campaignMessage.textContent = "Kodu uygulamak için koltuk seçiniz.";
+        campaignMessage.className = "campaign-message";
+        updateSummary();
+        return;
+    }
+
+    const checkNumber = ++campaignCheckNumber;
+    applyCampaignButton.disabled = true;
+    updateSummary();
+
+    try {
+        const result = await api.checkCampaignCode({
+            code: campaignCode,
+            sessionId: currentSession.id,
+            seatCount: selectedSeats.length
+        });
+
+        //* Bu arada yeni bir kontrol başladıysa eski cevabı yok say.
+        if (checkNumber !== campaignCheckNumber) {
+            return;
+        }
+
+        campaignResult = result;
+        campaignMessage.textContent = `✓ ${result.campaignName} uygulandı.`;
+        campaignMessage.className = "campaign-message is-success";
+    } catch (error) {
+        if (checkNumber !== campaignCheckNumber) {
+            return;
+        }
+
+        campaignResult = null;
+        campaignMessage.textContent = error.message;
+        campaignMessage.className = "campaign-message is-error";
+    } finally {
+        if (checkNumber === campaignCheckNumber) {
+            applyCampaignButton.disabled = false;
+            updateSummary();
+        }
+    }
+}
+
+//* Kodu ve indirimi sıfırlar (kutu boşken "Uygula" denince ve satın alma bitince).
+function clearCampaign() {
+    campaignCheckNumber++;
+    campaignCode = null;
+    campaignResult = null;
+    campaignCodeInput.value = "";
+    campaignMessage.textContent = "";
+    applyCampaignButton.disabled = false;
+    updateSummary();
+}
+
+function applyCampaign() {
+    const code = campaignCodeInput.value.trim().toUpperCase();
+
+    if (!code) {
+        clearCampaign();
+        return;
+    }
+
+    campaignCodeInput.value = code;
+    campaignCode = code;
+    checkCampaign();
+}
+
+applyCampaignButton.addEventListener("click", applyCampaign);
+
+//* Kod kutusunda Enter'a basılınca da uygula
+campaignCodeInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        applyCampaign();
+    }
+});
 
 //* Müşteri girişliyse ad/e-posta alanlarını gizler, bilgiyi hesaptan gösterir.
 function renderBuyerFields() {
@@ -318,6 +440,11 @@ function renderBuyerFields() {
     guestFields.hidden = isCustomer();
     guestName.required = !isCustomer();
     guestEmail.required = !isCustomer();
+
+    //* Kampanya kodu alanı sadece müşteriye; misafire "giriş yapın" yazısı.
+    //* (Görevli/yönetici bu sayfayı açarsa ikisi de gizli kalır.)
+    campaignBox.hidden = !isCustomer();
+    campaignGuest.hidden = currentUser !== null;
 
     if (isCustomer()) {
         buyerAccount.textContent =
@@ -451,7 +578,9 @@ buyForm.addEventListener("submit", async (event) => {
             seats: selectedSeats,
             customerName: isCustomer() ? null : guestName.value.trim(),
             customerEmail: isCustomer() ? null : guestEmail.value.trim(),
-            customerPhone: buyerPhone.value.trim() || null
+            customerPhone: buyerPhone.value.trim() || null,
+            //* Sadece geçerli olduğu görülen kod gönderilir; indirimi backend yeniden hesaplar.
+            campaignCode: campaignResult ? campaignResult.code : null
         });
 
         showDone(order);
@@ -464,8 +593,8 @@ buyForm.addEventListener("submit", async (event) => {
             buyMessage.textContent = error.message;
         }
     } finally {
-        buyButton.disabled = selectedSeats.length === 0;
         buyButton.textContent = "Ödemeyi yap ve bileti al";
+        updateSummary();
     }
 });
 
@@ -474,6 +603,17 @@ function showDone(order) {
         `${order.movieTitle} · ${order.hallName} · ` +
         `${formatDayHeading(toDateKey(order.startTime))}, ${formatTime(order.startTime)} · ` +
         `Toplam ${formatPrice(order.totalPrice)}`;
+
+    //* Kampanya kullanıldıysa ne kadar indirim kazanıldığını göster.
+    const doneDiscount = document.getElementById("done-discount");
+    doneDiscount.hidden = !order.campaignName;
+
+    if (order.campaignName) {
+        doneDiscount.textContent =
+            `${order.campaignName} (${order.campaignCode}) uygulandı: ` +
+            `Ara toplam ${formatPrice(order.subtotal)} · İndirim −${formatPrice(order.discount)} · ` +
+            `Ödenen ${formatPrice(order.totalPrice)}`;
+    }
 
     const list = document.getElementById("done-tickets");
     list.replaceChildren();
@@ -488,11 +628,20 @@ function showDone(order) {
         code.textContent = ticket.code;
 
         item.append(seat, code);
+
+        if (ticket.isGift) {
+            const gift = document.createElement("span");
+            gift.className = "campaign-tag";
+            gift.textContent = "Hediye";
+            seat.append(" ", gift);
+        }
+
         list.appendChild(item);
     }
 
     document.getElementById("done-account-link").hidden = order.isGuest;
     buyForm.reset();
+    clearCampaign();
     updateCardPreview();
     showStep("done");
 }

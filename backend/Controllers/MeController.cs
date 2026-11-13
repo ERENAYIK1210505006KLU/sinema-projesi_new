@@ -43,6 +43,9 @@ public class MeController : ControllerBase
             join movie in _context.Movies on session.MovieId equals movie.Id
             join genre in _context.Genres on movie.GenreId equals genre.Id
             join hall in _context.Halls on session.HallId equals hall.Id
+            // kampanyasız biletler de gelsin diye "left join" (kampanya yoksa campaign null olur)
+            join c in _context.Campaigns on ticket.CampaignId equals (int?)c.Id into ticketCampaigns
+            from campaign in ticketCampaigns.DefaultIfEmpty()
             where ticket.CustomerUserId == userId
             select new
             {
@@ -57,7 +60,9 @@ public class MeController : ControllerBase
                 movie.Title,
                 movie.PosterUrl,
                 Genre = genre.Name,
-                HallName = hall.Name
+                HallName = hall.Name,
+                CampaignName = campaign != null ? campaign.Name : null,
+                CampaignType = campaign != null ? campaign.Type : null
             })
             .ToListAsync();
 
@@ -86,7 +91,10 @@ public class MeController : ControllerBase
                             SeatRow = row.SeatRow,
                             SeatNumber = row.SeatNumber,
                             Code = row.Code,
-                            SalePrice = row.SalePrice
+                            SalePrice = row.SalePrice,
+                            CampaignName = row.CampaignName,
+                            // fiyat karşılaştırmasını bellekte yapıyoruz (SQLite decimal karşılaştıramıyor)
+                            IsGift = row.CampaignType == CampaignTypes.GiftTicket && row.SalePrice == 0
                         })
                         .ToList()
                 };

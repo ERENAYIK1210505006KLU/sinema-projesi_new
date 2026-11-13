@@ -2763,3 +2763,144 @@ body.shop-page {
     margin: 0 18px;
     text-transform: none;
 }
+
+/* =====================================================================
+   KAMPANYALAR (müşteri tarafı): sepetteki kupon kodu, offers.html kartları,
+   biletlerdeki "Kampanya / Hediye" etiketi
+   ===================================================================== */
+
+/* Sepetteki "Kampanya / kupon kodu" alanı */
+.campaign-box {
+    margin-bottom: 12px;
+}
+
+.campaign-box label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.campaign-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.campaign-input-row input {
+    flex: 1;
+    min-width: 0;
+    text-transform: uppercase;
+}
+
+.campaign-message {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.campaign-message.is-success {
+    color: var(--success);
+}
+
+.campaign-message.is-error {
+    color: var(--danger);
+}
+
+/* Ara toplam ve indirim satırları (Ödenecek satırı .shop-total) */
+.price-lines p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 6px;
+    font-size: 14px;
+}
+
+.price-lines .price-discount {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* Başarı ekranındaki indirim bilgisi */
+.done-discount {
+    padding: 8px 12px;
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    font-size: 14px;
+}
+
+/* Kampanyalı / hediye bilet etiketi (Biletlerim, satılan biletler, başarı ekranı) */
+.campaign-tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.booking-campaign {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* offers.html: kampanya kartları */
+.offer-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offer-card {
+    display: flex;
+    flex-direction: column;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.offer-card h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+}
+
+.offer-card p {
+    margin: 0 0 10px;
+}
+
+.offer-benefit {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.offer-code-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.offer-code {
+    padding: 4px 12px;
+    border: 1px dashed var(--navy-soft);
+    border-radius: var(--radius-sm);
+    background: var(--navy);
+    color: var(--gold);
+    font-family: var(--font-display);
+    letter-spacing: 0.08em;
+}
+
+.offer-end {
+    margin: 10px 0 0 !important;
+    color: var(--muted);
+    font-size: 13px;
+}

@@ -178,6 +178,10 @@ public async Task<IActionResult> GetTickets(
             on s.MovieId equals m.Id
         join h in _context.Halls
             on s.HallId equals h.Id
+        // Kampanyasız biletler de listelensin diye "left join": kampanya yoksa c boş (null) olur.
+        join campaign in _context.Campaigns
+            on t.CampaignId equals (int?)campaign.Id into ticketCampaigns
+        from c in ticketCampaigns.DefaultIfEmpty()
         select new TicketResponse
 {
     Id = t.Id,
@@ -193,7 +197,9 @@ public async Task<IActionResult> GetTickets(
     Code = t.Code,
     CustomerEmail = t.CustomerEmail,
     SoldAt = t.SoldAt,
-    SalePrice = t.SalePrice
+    SalePrice = t.SalePrice,
+    CampaignName = c != null ? c.Name : null,
+    CampaignType = c != null ? c.Type : null
 };
 
     if (sessionId.HasValue)
@@ -226,6 +232,10 @@ public async Task<IActionResult> GetTickets(
             on s.MovieId equals m.Id
         join h in _context.Halls
             on s.HallId equals h.Id
+        // Kampanyasız biletler de listelensin diye "left join": kampanya yoksa c boş (null) olur.
+        join campaign in _context.Campaigns
+            on t.CampaignId equals (int?)campaign.Id into ticketCampaigns
+        from c in ticketCampaigns.DefaultIfEmpty()
         where t.Id == id
        select new TicketResponse
 {
@@ -242,7 +252,9 @@ public async Task<IActionResult> GetTickets(
     Code = t.Code,
     CustomerEmail = t.CustomerEmail,
     SoldAt = t.SoldAt,
-    SalePrice = t.SalePrice
+    SalePrice = t.SalePrice,
+    CampaignName = c != null ? c.Name : null,
+    CampaignType = c != null ? c.Type : null
 })
         .FirstOrDefaultAsync();
 

@@ -142,6 +142,13 @@ public class AppDbContext : DbContext
     modelBuilder.Entity<Expense>()
         .HasIndex(expense => expense.ExpenseDate);
 
+    // Biletlerde kullanılmış kampanya silinemez (geçmiş biletlerin indirim bilgisi kaybolmasın diye).
+    modelBuilder.Entity<Ticket>()
+        .HasOne<Campaign>()
+        .WithMany()
+        .HasForeignKey(ticket => ticket.CampaignId)
+        .OnDelete(DeleteBehavior.Restrict);
+
     // Kampanya kodu benzersiz olmalı (aynı kodla iki kampanya olamaz).
     modelBuilder.Entity<Campaign>()
         .HasIndex(campaign => campaign.Code)
