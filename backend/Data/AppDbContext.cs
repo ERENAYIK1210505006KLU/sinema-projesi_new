@@ -31,6 +31,9 @@ public class AppDbContext : DbContext
     // Giderler (muhasebe modülü)
     public DbSet<Expense> Expenses => Set<Expense>();
 
+    // Kampanyalar (indirimli bilet / hediye bilet)
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     base.OnModelCreating(modelBuilder);
@@ -138,6 +141,11 @@ public class AppDbContext : DbContext
     // Tarih aralığıyla sık arama yapacağımız için ExpenseDate'e indeks ekliyoruz.
     modelBuilder.Entity<Expense>()
         .HasIndex(expense => expense.ExpenseDate);
+
+    // Kampanya kodu benzersiz olmalı (aynı kodla iki kampanya olamaz).
+    modelBuilder.Entity<Campaign>()
+        .HasIndex(campaign => campaign.Code)
+        .IsUnique();
 }
 
 }

@@ -164,6 +164,12 @@ const api = {
         `/api/accounting/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
     ),
 
+    //* Kampanyalar (sadece yönetici): indirimli bilet ve hediye bilet kampanyaları
+    getCampaigns: () => apiRequest("/api/campaigns"),
+    createCampaign: (campaign) => apiRequest("/api/campaigns", jsonBody("POST", campaign)),
+    updateCampaign: (id, campaign) => apiRequest(`/api/campaigns/${id}`, jsonBody("PUT", campaign)),
+    deleteCampaign: (id) => apiRequest(`/api/campaigns/${id}`, { method: "DELETE" }),
+
     //* Müşterinin kendi biletleri (sadece müşteri hesabı): yaklaşan ve geçmiş
     getMyTickets: () => apiRequest("/api/me/tickets"),
 

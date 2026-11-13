@@ -87,7 +87,73 @@
                             <input type="tel" id="buyer-phone" autocomplete="tel" maxlength="20">
                         </div>
 
-                        <button type="submit" id="buy-button" disabled>Satın al</button>
+                        <!--* ÖDEME (sadece görsel): kart bilgileri backend'e GÖNDERİLMEZ, hiçbir yerde saklanmaz.
+                            Gerçek ödeme altyapısı (banka sanal POS) projenin kapsamı dışında olduğu için
+                            alanlar sadece biçim olarak kontrol edilir (16 hane, AA/YY, 3 haneli CVV). -->
+                        <fieldset class="payment-box">
+                            <legend>Kart bilgileri</legend>
+
+                            <!--* Kart önizlemesi: alanlara yazılanlar canlı olarak kartın üstünde görünür.
+                                CVV kutusuna girilince kart arka yüzüne döner. -->
+                            <div id="card-preview" class="card-preview" aria-hidden="true">
+                                <div class="card-face card-front">
+                                    <div class="card-top">
+                                        <span class="card-chip"></span>
+                                        <span id="preview-brand" class="card-brand"></span>
+                                    </div>
+
+                                    <div id="preview-number" class="card-number">•••• •••• •••• ••••</div>
+
+                                    <div class="card-bottom">
+                                        <div>
+                                            <small>Kart sahibi</small>
+                                            <span id="preview-name">AD SOYAD</span>
+                                        </div>
+                                        <div>
+                                            <small>Son kul.</small>
+                                            <span id="preview-expiry">AA/YY</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-face card-back">
+                                    <div class="card-stripe"></div>
+                                    <div class="card-sign">
+                                        <span id="preview-cvv">•••</span>
+                                    </div>
+                                    <small class="card-back-text">CVV kodu kartın arkasındaki 3 haneli sayıdır.</small>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="card-name">Kart üzerindeki isim</label>
+                                <input type="text" id="card-name" maxlength="50" autocomplete="off">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="card-number">Kart numarası</label>
+                                <input type="text" id="card-number" inputmode="numeric" maxlength="19"
+                                       placeholder="0000 0000 0000 0000" autocomplete="off">
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="card-expiry">Son kullanma</label>
+                                    <input type="text" id="card-expiry" inputmode="numeric" maxlength="5"
+                                           placeholder="AA/YY" autocomplete="off">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="card-cvv">CVV</label>
+                                    <input type="text" id="card-cvv" inputmode="numeric" maxlength="3"
+                                           placeholder="000" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <p class="payment-note">Deneme ödemesidir: kart bilgileri kaydedilmez ve karttan ödeme alınmaz.</p>
+                        </fieldset>
+
+                        <button type="submit" id="buy-button" disabled>Ödemeyi yap ve bileti al</button>
                     </form>
 
                     <p id="buy-message" class="shop-message is-error" role="status" aria-live="polite"></p>

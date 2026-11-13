@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Kampanyalar sayfası (sadece yönetici): indirimli bilet ve hediye bilet kampanyaları.
+* Solda kampanya ekleme/düzenleme formu, sağda kampanya listesi bulunur.
+* Kampanya türleri: yüzde indirim, tutar indirimi, hediye bilet.
+* campaigns.js dosyası backend'deki /api/campaigns adresini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — Kampanyalar</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="campaigns.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>Kampanyalar</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="campaigns-content" class="split" hidden>
+            <!--* SOL: Kampanya ekleme ve düzenleme formu -->
+            <section class="panel">
+                <h2 id="campaign-form-heading">Yeni kampanya</h2>
+
+                <form id="campaign-form">
+                    <div class="form-group">
+                        <label for="campaign-name">Kampanya adı</label>
+                        <input type="text" id="campaign-name" maxlength="100" placeholder="Örn. Kasım öğrenci indirimi" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="campaign-type">Kampanya türü</label>
+                        <select id="campaign-type" required>
+                            <option value="Percent">Yüzde indirim</option>
+                            <option value="Amount">Tutar indirimi</option>
+                            <option value="GiftTicket">Hediye bilet</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <!--* Etiket seçilen türe göre campaigns.js tarafından değiştirilir -->
+                            <label for="campaign-value" id="campaign-value-label">İndirim oranı (%)</label>
+                            <input type="number" id="campaign-value" min="1" step="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="campaign-code">Kampanya kodu</label>
+                            <input type="text" id="campaign-code" maxlength="20" placeholder="KASIM20" required>
+                        </div>
+                    </div>
+
+                    <p id="campaign-value-hint" class="form-hint"></p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="campaign-start">Başlangıç</label>
+                            <input type="date" id="campaign-start" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="campaign-end">Bitiş</label>
+                            <input type="date" id="campaign-end" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="campaign-description">Açıklama <span class="muted">(müşteriye gösterilir, isteğe bağlı)</span></label>
+                        <textarea id="campaign-description" rows="2" maxlength="300"></textarea>
+                    </div>
+
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="campaign-active" checked>
+                        Kampanya aktif
+                    </label>
+
+                    <button type="submit" id="save-campaign-button">Kampanyayı kaydet</button>
+                    <button type="button" id="cancel-campaign-edit-button" class="secondary">Formu temizle</button>
+                </form>
+
+                <p id="campaign-form-message" role="status" aria-live="polite"></p>
+            </section>
+
+            <!--* SAĞ: Kampanya listesi -->
+            <section>
+                <h2>Kampanya listesi</h2>
+
+                <p id="campaigns-message" role="status" aria-live="polite"></p>
+
+                <ul id="campaign-list" class="campaign-list"></ul>
+            </section>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

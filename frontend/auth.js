@@ -14,6 +14,8 @@ const menuPages = [
     { file: "tickets.html", title: "Satılan biletler" },
     { file: "report.html", title: "Rapor" },
     { file: "accounting.html", title: "Muhasebe" },
+    //* adminOnly: sadece yönetici (Admin) görür; görevliye (Staff) gösterilmez.
+    { file: "campaigns.html", title: "Kampanyalar", adminOnly: true },
     //* newTab: Ziyaretçi ekranı lobideki ekranda açık duracağı için yeni sekmede açılır.
     { file: "visitor.html", title: "Ziyaretçi ekranı ↗", newTab: true }
 ];
@@ -51,6 +53,10 @@ function buildNavigation() {
             link.target = "_blank";
             //* noopener: yeni sekme bu sekmeye erişemesin (güvenlik alışkanlığı)
             link.rel = "noopener";
+        }
+
+        if (page.adminOnly) {
+            link.dataset.adminOnly = "true";
         }
 
         if (page.file === currentPage) {
@@ -92,6 +98,11 @@ function showUserInMenu(user) {
     });
 
     userArea.append(userName, logoutButton);
+
+    //* Yönetici olmayan kullanıcıdan sadece yöneticiye ait menü bağlantılarını kaldır.
+    if (user.role !== "Admin") {
+        document.querySelectorAll("[data-admin-only]").forEach(link => link.remove());
+    }
 }
 
 //* requireSession, backend'e mevcut kullanıcıyı sorar (GET /api/auth/me).

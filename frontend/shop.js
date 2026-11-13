@@ -33,6 +33,12 @@ const buyerPhone = document.getElementById("buyer-phone");
 const buyButton = document.getElementById("buy-button");
 const buyMessage = document.getElementById("buy-message");
 
+//* Kart alanları (sadece görsel ödeme; değerler backend'e gönderilmez)
+const cardName = document.getElementById("card-name");
+const cardNumber = document.getElementById("card-number");
+const cardExpiry = document.getElementById("card-expiry");
+const cardCvv = document.getElementById("card-cvv");
+
 //* Sayfanın durumu
 let currentUser = null;        //* giriş yapan kullanıcı (yoksa null = misafir)
 let currentSession = null;     //* seçilen seans
@@ -322,6 +328,103 @@ function renderBuyerFields() {
 // ---------------------------------------------------------------------
 // 3) SATIN ALMA
 // ---------------------------------------------------------------------
+
+//* KART ALANLARI: yazarken biçimlendirme
+//* Kart numarası: sadece rakam, 4'erli gruplar → "1234 5678 9012 3456"
+cardNumber.addEventListener("input", () => {
+    const digits = cardNumber.value.replace(/\D/g, "").slice(0, 16);
+    cardNumber.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+});
+
+//* Son kullanma: 2 rakamdan sonra "/" eklenir → "08/28"
+cardExpiry.addEventListener("input", () => {
+    const digits = cardExpiry.value.replace(/\D/g, "").slice(0, 4);
+    cardExpiry.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+});
+
+cardCvv.addEventListener("input", () => {
+    cardCvv.value = cardCvv.value.replace(/\D/g, "").slice(0, 3);
+});
+
+//* KART ÖNİZLEMESİ: alanlara yazılanları kartın üstüne yansıtır.
+const cardPreview = document.getElementById("card-preview");
+
+//* Kart numarasının ilk hanesine göre kart markası (sadece yazı olarak gösterilir).
+function getCardBrand(digits) {
+    if (digits.startsWith("4")) {
+        return "VISA";
+    }
+
+    if (digits.startsWith("5")) {
+        return "Mastercard";
+    }
+
+    if (digits.startsWith("9")) {
+        return "TROY";
+    }
+
+    return "";
+}
+
+function updateCardPreview() {
+    const digits = cardNumber.value.replace(/\D/g, "");
+
+    //* Yazılmayan haneler • olarak görünür: "4111 11•• •••• ••••"
+    const masked = digits.padEnd(16, "•").replace(/(.{4})(?=.)/g, "$1 ");
+
+    document.getElementById("preview-number").textContent = masked;
+    document.getElementById("preview-brand").textContent = getCardBrand(digits);
+    document.getElementById("preview-name").textContent =
+        cardName.value.trim().toLocaleUpperCase("tr-TR") || "AD SOYAD";
+    document.getElementById("preview-expiry").textContent = cardExpiry.value || "AA/YY";
+    document.getElementById("preview-cvv").textContent = cardCvv.value.padEnd(3, "•");
+}
+
+for (const input of [cardName, cardNumber, cardExpiry, cardCvv]) {
+    input.addEventListener("input", updateCardPreview);
+}
+
+//* CVV yazılırken kart arka yüzüne döner, çıkınca ön yüze geri döner.
+cardCvv.addEventListener("focus", () => cardPreview.classList.add("is-flipped"));
+cardCvv.addEventListener("blur", () => cardPreview.classList.remove("is-flipped"));
+
+//* Kart bilgilerinin BİÇİMİNİ kontrol eder (gerçek bir banka doğrulaması yoktur).
+//* Sorun yoksa null, varsa hata mesajı döner.
+function checkCardFields() {
+    if (!cardName.value.trim()) {
+        return "Kart üzerindeki ismi giriniz.";
+    }
+
+    if (cardNumber.value.replace(/\D/g, "").length !== 16) {
+        return "Kart numarası 16 haneli olmalıdır.";
+    }
+
+    const match = cardExpiry.value.match(/^(\d{2})\/(\d{2})$/);
+    const month = match ? Number(match[1]) : 0;
+
+    if (!match || month < 1 || month > 12) {
+        return "Son kullanma tarihini AA/YY biçiminde giriniz (örn. 08/28).";
+    }
+
+    //* Kart, son kullanma ayının sonuna kadar geçerlidir.
+    //* new Date(yıl, ay, 1): JavaScript'te ay 0'dan başladığı için bu, bir sonraki ayın ilk günüdür.
+    const expiryEnd = new Date(2000 + Number(match[2]), month, 1);
+
+    if (expiryEnd <= new Date()) {
+        return "Kartın son kullanma tarihi geçmiş.";
+    }
+
+    if (cardCvv.value.length !== 3) {
+        return "CVV 3 haneli olmalıdır.";
+    }
+
+    return null;
+}
+
+//* Ödeme alınıyormuş gibi kısa bir bekleme (sadece görsel).
+function waitForPayment() {
+    return new Promise(resolve => setTimeout(resolve, 800));
+}
 buyForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -329,10 +432,20 @@ buyForm.addEventListener("submit", async (event) => {
         return;
     }
 
+    const cardError = checkCardFields();
+
+    if (cardError) {
+        buyMessage.textContent = cardError;
+        return;
+    }
+
     buyButton.disabled = true;
     buyMessage.textContent = "";
+    buyButton.textContent = "Ödeme onaylanıyor...";
 
     try {
+        await waitForPayment();
+
         const order = await api.buyTickets({
             sessionId: currentSession.id,
             seats: selectedSeats,
@@ -352,6 +465,7 @@ buyForm.addEventListener("submit", async (event) => {
         }
     } finally {
         buyButton.disabled = selectedSeats.length === 0;
+        buyButton.textContent = "Ödemeyi yap ve bileti al";
     }
 });
 
@@ -379,6 +493,7 @@ function showDone(order) {
 
     document.getElementById("done-account-link").hidden = order.isGuest;
     buyForm.reset();
+    updateCardPreview();
     showStep("done");
 }
 

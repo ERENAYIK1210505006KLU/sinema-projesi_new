@@ -1,7 +1,7 @@
 /* =====================================================================
    Sinema Gişesi — arayüz stilleri
-   Fikir: salonun karanlığını andıran mor bir yan menü, açık ve sakin bir
-   çalışma alanı, sinema tabelası ampullerini andıran kehribar vurgu.
+   Fikir: koyu lacivert bir yan menü, açık ve sakin bir çalışma alanı,
+   sinema perdesini andıran bordo vurgu ve tabela ampulünü andıran altın sarısı.
    Gösterişli olan tek yer koltuk haritası ve bilet koçanı.
    ===================================================================== */
 
@@ -118,15 +118,16 @@
 
 /* ---- Renk ve ölçü değişkenleri (tek yerden değiştirilebilir) ---- */
 :root {
-    --ink: #1f1830;          /* ana yazı rengi */
-    --muted: #6d6680;        /* ikincil yazı */
-    --paper: #f4f3f8;        /* sayfa zemini */
+    --ink: #1c2330;          /* ana yazı rengi */
+    --muted: #626b7a;        /* ikincil yazı */
+    --paper: #f2f4f7;        /* sayfa zemini */
     --surface: #ffffff;      /* panel zemini */
-    --line: #e2dfeb;         /* çizgiler */
-    --plum: #2a1d41;         /* yan menü */
-    --plum-soft: #3b2b58;
-    --amber: #f0a830;        /* ana buton / vurgu */
-    --amber-dark: #d68f17;
+    --line: #dde2e9;         /* çizgiler */
+    --navy: #1d2a3d;         /* yan menü (koyu lacivert) */
+    --navy-soft: #2c3d55;
+    --accent: #b8323f;       /* ana buton / vurgu (sinema perdesi bordosu) */
+    --accent-dark: #962834;
+    --gold: #e9b44c;         /* koyu zeminlerdeki marka yazısı ve küçük vurgular */
     --danger: #c63f35;
     --danger-soft: #fbe9e7;
     --success: #1f8a5b;
@@ -182,7 +183,7 @@ h3 {
 }
 
 a {
-    color: var(--plum-soft);
+    color: var(--navy-soft);
 }
 
 /* Durum mesajları ("3 film listelendi", "Bu koltuk dolu." ...) */
@@ -212,7 +213,7 @@ select,
 textarea {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #cfcadb;
+    border: 1px solid #cdd3dd;
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--ink);
@@ -227,19 +228,19 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
     outline: none;
-    border-color: var(--plum-soft);
-    box-shadow: 0 0 0 3px rgba(59, 43, 88, 0.18);
+    border-color: var(--navy-soft);
+    box-shadow: 0 0 0 3px rgba(44, 61, 85, 0.18);
 }
 
 select:disabled,
 input:disabled {
-    background: #f1eff6;
+    background: #eef1f5;
     color: var(--muted);
 }
 
 /* =====================================================================
    BUTONLAR
-   Ana buton kehribar, ikincil beyaz çerçeveli, tehlikeli işlem kırmızı.
+   Ana buton bordo, ikincil beyaz çerçeveli, tehlikeli işlem kırmızı.
    ===================================================================== */
 button,
 .button-link {
@@ -250,8 +251,8 @@ button,
     padding: 10px 18px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: var(--amber);
-    color: var(--ink);
+    background: var(--accent);
+    color: #ffffff;
     font: inherit;
     font-weight: 600;
     text-decoration: none;
@@ -260,7 +261,7 @@ button,
 
 button:hover,
 .button-link:hover {
-    background: var(--amber-dark);
+    background: var(--accent-dark);
 }
 
 button:focus-visible,
@@ -277,14 +278,14 @@ button:disabled {
 
 button.secondary,
 .button-link.secondary {
-    border-color: #cfcadb;
+    border-color: #cdd3dd;
     background: var(--surface);
     color: var(--ink);
 }
 
 button.secondary:hover,
 .button-link.secondary:hover {
-    background: #f1eff6;
+    background: #eef1f5;
 }
 
 button.danger,
@@ -328,12 +329,12 @@ body:not(.management-page) {
     padding: 24px;
     /* Ortadan vuran spot ışığı + yumuşak perde kıvrımları */
     background:
-        radial-gradient(ellipse at 50% 0%, rgba(240, 168, 48, 0.18), transparent 60%),
+        radial-gradient(ellipse at 50% 0%, rgba(233, 180, 76, 0.18), transparent 60%),
         repeating-linear-gradient(90deg,
             rgba(0, 0, 0, 0.22) 0,
             rgba(255, 255, 255, 0.03) 34px,
             rgba(0, 0, 0, 0.22) 68px),
-        var(--plum);
+        var(--navy);
 }
 
 .login-container {
@@ -342,7 +343,7 @@ body:not(.management-page) {
     padding: 36px 32px;
     background: var(--surface);
     border-radius: 14px;
-    box-shadow: 0 24px 60px rgba(10, 5, 20, 0.45);
+    box-shadow: 0 24px 60px rgba(8, 12, 20, 0.45);
 }
 
 .login-container h1 {
@@ -384,8 +385,8 @@ body.management-page {
     flex-direction: column;
     width: var(--sidebar-width);
     padding: 24px 16px;
-    background: var(--plum);
-    color: #e9e4f4;
+    background: var(--navy);
+    color: #e3e9f1;
 }
 
 .sidebar-brand {
@@ -406,8 +407,8 @@ body.management-page {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--amber);
-    box-shadow: 0 0 0 4px rgba(240, 168, 48, 0.2), 0 0 14px rgba(240, 168, 48, 0.8);
+    background: var(--gold);
+    box-shadow: 0 0 0 4px rgba(233, 180, 76, 0.2), 0 0 14px rgba(233, 180, 76, 0.8);
 }
 
 .sidebar-nav {
@@ -419,21 +420,21 @@ body.management-page {
 .sidebar-nav a {
     padding: 10px 12px;
     border-radius: var(--radius-sm);
-    color: #cfc6e2;
+    color: #c3cdda;
     font-weight: 500;
     text-decoration: none;
 }
 
 .sidebar-nav a:hover {
-    background: var(--plum-soft);
+    background: var(--navy-soft);
     color: #ffffff;
 }
 
 /* Açık olan sayfa: solunda kehribar şerit */
 .sidebar-nav a[aria-current="page"] {
-    background: var(--plum-soft);
+    background: var(--navy-soft);
     color: #ffffff;
-    box-shadow: inset 3px 0 0 var(--amber);
+    box-shadow: inset 3px 0 0 var(--gold);
 }
 
 .sidebar-user {
@@ -453,7 +454,7 @@ body.management-page {
     width: 100%;
     border-color: rgba(255, 255, 255, 0.25);
     background: transparent;
-    color: #e9e4f4;
+    color: #e3e9f1;
 }
 
 .sidebar-user .logout-button:hover {
@@ -589,7 +590,7 @@ body.management-page {
     width: 120px;
     height: 100px;
     padding: 8px;
-    background: var(--plum);
+    background: var(--navy);
     border-radius: var(--radius-sm);
 }
 
@@ -607,8 +608,8 @@ body.management-page {
     width: 80%;
     height: 3px;
     border-radius: 50%;
-    background: #efe9ff;
-    box-shadow: 0 -2px 8px rgba(239, 233, 255, 0.7);
+    background: #e8eef8;
+    box-shadow: 0 -2px 8px rgba(232, 238, 248, 0.7);
 }
 
 /* Formdaki canlı önizleme */
@@ -622,8 +623,8 @@ body.management-page {
     gap: 14px;
     margin: 4px 0 16px;
     padding: 12px;
-    background: #faf9fc;
-    border: 1px dashed #cfcadb;
+    background: #f8f9fb;
+    border: 1px dashed #cdd3dd;
     border-radius: var(--radius);
 }
 
@@ -726,7 +727,7 @@ body.management-page {
 .session-badge {
     padding: 4px 10px;
     border-radius: 999px;
-    background: #eeecf3;
+    background: #eceff3;
     color: var(--muted);
     font-size: 13px;
     font-weight: 600;
@@ -799,7 +800,7 @@ body.management-page {
     aspect-ratio: 2 / 3;
     object-fit: cover;
     border-radius: var(--radius-sm);
-    background: #e9e6f0;
+    background: #e7eaef;
 }
 
 /* Yedek afiş: resim yoksa film adı, adından hesaplanan bir renk tonunda yazılır */
@@ -885,7 +886,7 @@ body.management-page {
 }
 
 .data-table th {
-    background: #faf9fc;
+    background: #f8f9fb;
     color: var(--muted);
     font-size: 13px;
     font-weight: 600;
@@ -900,7 +901,7 @@ body.management-page {
 }
 
 .data-table tbody tr:hover {
-    background: #faf9fc;
+    background: #f8f9fb;
 }
 
 /* Satır içi form (rapor tarihi, seans filtresi) */
@@ -975,13 +976,13 @@ body.management-page {
     align-items: center;
     overflow-x: auto;
     padding: 28px 24px 24px;
-    background: radial-gradient(ellipse at 50% 110%, #3d2c5c 0%, var(--plum) 65%);
+    background: radial-gradient(ellipse at 50% 110%, #2d4060 0%, var(--navy) 65%);
     border-radius: 14px;
 }
 
 .seat-col-label,
 .seat-row-label {
-    color: #a99cc6;
+    color: #9fb0c6;
     font-size: 12px;
     font-weight: 600;
     text-align: center;
@@ -1026,10 +1027,10 @@ body.management-page {
 .screen {
     margin-top: 22px;
     padding-top: 10px;
-    border-top: 4px solid #efe9ff;
+    border-top: 4px solid #e8eef8;
     border-radius: 50% 50% 0 0 / 14px 14px 0 0;
-    box-shadow: 0 -10px 24px -8px rgba(239, 233, 255, 0.6);
-    color: #cfc6e2;
+    box-shadow: 0 -10px 24px -8px rgba(232, 238, 248, 0.6);
+    color: #c3cdda;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.4em;
@@ -1100,8 +1101,8 @@ p.selected-seat {
     justify-content: space-between;
     gap: 12px;
     padding: 10px 18px;
-    background: var(--plum);
-    color: #e9e4f4;
+    background: var(--navy);
+    color: #e3e9f1;
     font-size: 13px;
     font-weight: 600;
 }
@@ -1147,7 +1148,7 @@ p.selected-seat {
     justify-content: center;
     gap: 4px;
     border-left: 2px dashed var(--line);
-    background: #fbf6ec;
+    background: #fbf3ef;
 }
 
 .ticket-seat {
@@ -1167,7 +1168,7 @@ p.selected-seat {
     position: relative;
     max-width: 520px;
     padding: 28px 30px;
-    border-top: 6px solid var(--amber);
+    border-top: 6px solid var(--accent);
     /* sol ve sağ kenarda koçan oyukları */
     -webkit-mask: radial-gradient(circle 12px at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
                   radial-gradient(circle 12px at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
@@ -1249,6 +1250,11 @@ p.selected-seat {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
+}
+
+/* Tarih kutuları dar alanda taşmasın diye (kampanya formu) */
+.form-row input {
+    min-width: 0;
 }
 
 #product-form > button + button {
@@ -1410,13 +1416,13 @@ p.selected-seat {
 
 /* Toplam ciro kutusu diğerlerinden ayrışsın diye koyu zeminli */
 .stat-box-total {
-    background: var(--plum);
-    border-color: var(--plum);
+    background: var(--navy);
+    border-color: var(--navy);
     color: #ffffff;
 }
 
 .stat-box-total .stat-label {
-    color: #cfc6e2;
+    color: #c3cdda;
 }
 
 .stat-note {
@@ -1440,11 +1446,11 @@ p.selected-seat {
 }
 
 .revenue-bar-tickets {
-    background: var(--plum-soft);
+    background: var(--navy-soft);
 }
 
 .revenue-bar-products {
-    background: var(--amber);
+    background: var(--accent);
 }
 
 .revenue-split-text {
@@ -1617,10 +1623,10 @@ body.visitor-page {
     place-items: normal;
     min-height: 100vh;
     padding: 0;
-    color: #f5f0ff;
+    color: #eef3fa;
     background:
-        radial-gradient(ellipse at top, #3b2b58 0%, transparent 60%),
-        #160f24;
+        radial-gradient(ellipse at top, #2c3d55 0%, transparent 60%),
+        #111a28;
 }
 
 .visitor-header {
@@ -1634,7 +1640,7 @@ body.visitor-page {
 
 .visitor-brand {
     margin: 0 0 4px;
-    color: var(--amber);
+    color: var(--gold);
     font-family: var(--font-display);
     font-size: clamp(14px, 1.4vw, 20px);
     font-weight: 700;
@@ -1667,7 +1673,7 @@ body.visitor-page {
     padding: 8px 14px;
     border: 1px solid rgba(255, 255, 255, 0.25);
     background: transparent;
-    color: #f5f0ff;
+    color: #eef3fa;
     font-size: 14px;
 }
 
@@ -1682,7 +1688,7 @@ body.visitor-page {
 
 .visitor-message {
     margin: 40px 0;
-    color: #c9bfdc;
+    color: #bccadb;
     font-size: clamp(18px, 2vw, 28px);
     text-align: center;
 }
@@ -1730,7 +1736,7 @@ body.visitor-page {
 
 .visitor-movie-meta {
     margin: 4px 0 14px;
-    color: #b8acd0;
+    color: #a9b7ca;
     font-size: clamp(14px, 1.3vw, 19px);
 }
 
@@ -1763,7 +1769,7 @@ body.visitor-page {
 }
 
 .visitor-time-hall {
-    color: #d6cce8;
+    color: #cdd7e4;
     font-size: clamp(13px, 1.1vw, 16px);
 }
 
@@ -1804,7 +1810,7 @@ body.visitor-page {
     gap: 10px 24px;
     padding: 14px clamp(16px, 4vw, 56px);
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-    color: #b8acd0;
+    color: #a9b7ca;
     font-size: 14px;
 }
 
@@ -1877,7 +1883,7 @@ body.visitor-page {
 }
 
 .stat-box-total .stat-note {
-    color: #cfc6e2;
+    color: #c3cdda;
 }
 
 .stat-box-total.is-loss {
@@ -2056,7 +2062,7 @@ body.visitor-page {
 
 .account-brand {
     margin: 0 0 6px !important;
-    color: var(--amber-dark) !important;
+    color: var(--accent-dark) !important;
     font-family: var(--font-display);
     font-size: 14px;
     font-weight: 700;
@@ -2125,11 +2131,11 @@ body.shop-page {
     justify-content: space-between;
     gap: 10px 20px;
     padding: 16px clamp(16px, 4vw, 48px);
-    background: var(--plum);
+    background: var(--navy);
 }
 
 .shop-brand {
-    color: var(--amber);
+    color: var(--gold);
     font-family: var(--font-display);
     font-size: 20px;
     font-weight: 700;
@@ -2145,7 +2151,7 @@ body.shop-page {
 }
 
 .shop-nav a {
-    color: #e9e4f4;
+    color: #e3e9f1;
     font-weight: 600;
     text-decoration: none;
 }
@@ -2201,13 +2207,13 @@ body.shop-page {
 }
 
 .shop-day.is-active {
-    border-color: var(--plum);
-    background: var(--plum);
+    border-color: var(--navy);
+    background: var(--navy);
     color: #ffffff;
 }
 
 .shop-day.is-active span {
-    color: #cfc6e2;
+    color: #c3cdda;
 }
 
 /* Film kartları */
@@ -2272,8 +2278,8 @@ body.shop-page {
 }
 
 .shop-time:hover:not(:disabled) {
-    border-color: var(--amber);
-    background: #fff7e8;
+    border-color: var(--accent);
+    background: #fbeeee;
 }
 
 .shop-time:disabled {
@@ -2378,7 +2384,7 @@ body.shop-page {
     justify-content: space-between;
     gap: 12px;
     padding: 12px 16px;
-    border: 1px dashed var(--plum-soft);
+    border: 1px dashed var(--navy-soft);
     border-radius: var(--radius-sm);
     background: var(--paper);
 }
@@ -2448,7 +2454,7 @@ body.shop-page {
     gap: 16px;
     padding: 14px;
     border: 1px solid var(--line);
-    border-left: 4px solid var(--amber);
+    border-left: 4px solid var(--accent);
     border-radius: var(--radius);
     background: var(--surface);
 }
@@ -2456,7 +2462,7 @@ body.shop-page {
 /* Geçmiş (izlenmiş) seanslar soluk ve gri kenarlı */
 .booking-card.is-past {
     border-left-color: var(--line);
-    background: #faf9fc;
+    background: #f8f9fb;
 }
 
 .booking-card.is-past .booking-poster {
@@ -2503,7 +2509,7 @@ body.shop-page {
     align-items: center;
     gap: 8px;
     padding: 4px 10px;
-    border: 1px dashed var(--plum-soft);
+    border: 1px dashed var(--navy-soft);
     border-radius: var(--radius-sm);
     background: var(--paper);
     font-size: 14px;
@@ -2535,4 +2541,225 @@ body.shop-page {
         padding: 0;
         font-size: 0;
     }
+}
+
+/* =====================================================================
+   KAMPANYALAR (yönetici)
+   ===================================================================== */
+.form-hint {
+    margin: -8px 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* "Kampanya aktif" onay kutusu: kutu ve yazı yan yana */
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    font-weight: 500;
+}
+
+.checkbox-label input {
+    width: auto;
+    margin: 0;
+}
+
+.campaign-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.campaign-card {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.campaign-card p {
+    margin: 0 0 6px;
+}
+
+.campaign-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.campaign-card-header h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.campaign-code {
+    padding: 2px 8px;
+    border: 1px dashed var(--navy-soft);
+    border-radius: var(--radius-sm);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.campaign-description {
+    font-size: 14px;
+}
+
+/* Süresi biten kampanya: gri rozet */
+.status-ended {
+    background: var(--paper);
+    color: var(--muted);
+}
+
+/* =====================================================================
+   ONLINE BİLET — KART BİLGİLERİ (sadece görsel ödeme)
+   ===================================================================== */
+.payment-box {
+    margin: 0 0 16px;
+    padding: 14px 14px 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+}
+
+.payment-box legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.payment-box .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+#card-number {
+    letter-spacing: 0.06em;
+}
+
+.payment-note {
+    margin: -4px 0 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Kart önizlemesi: gerçek banka kartı oranında (85,6 × 54 mm ≈ 1.586) */
+.card-preview {
+    position: relative;
+    aspect-ratio: 1.586;
+    margin-bottom: 16px;
+    perspective: 900px;
+}
+
+.card-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--navy-soft) 0%, var(--navy) 70%);
+    box-shadow: 0 8px 18px rgba(8, 12, 20, 0.25);
+    color: #ffffff;
+    backface-visibility: hidden;
+    transition: transform 0.5s ease;
+}
+
+.card-back {
+    padding: 18px 0 0;
+    transform: rotateY(180deg);
+}
+
+.card-preview.is-flipped .card-front {
+    transform: rotateY(-180deg);
+}
+
+.card-preview.is-flipped .card-back {
+    transform: rotateY(0deg);
+}
+
+.card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Kart çipi: altın sarısı küçük dikdörtgen */
+.card-chip {
+    width: 38px;
+    height: 28px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #f3d38a, var(--gold));
+}
+
+.card-brand {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-style: italic;
+    font-weight: 700;
+}
+
+.card-number {
+    margin: auto 0 12px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.card-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.card-bottom > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.card-bottom span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-bottom small,
+.card-back-text {
+    color: #bccadb;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+/* Arka yüz: manyetik şerit ve imza alanındaki CVV */
+.card-stripe {
+    height: 36px;
+    background: #0d141f;
+}
+
+.card-sign {
+    margin: 14px 18px 8px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: #eef1f5;
+    color: var(--ink);
+    font-family: ui-monospace, Menlo, monospace;
+    font-weight: 600;
+    text-align: right;
+}
+
+.card-back-text {
+    margin: 0 18px;
+    text-transform: none;
 }
