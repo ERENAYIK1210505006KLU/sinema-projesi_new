@@ -302,6 +302,9 @@ public async Task<IActionResult> GetTickets(
         var refund = TicketCancellation.CreateRefund(
             new List<Ticket> { ticket }, info.Title, info.StartTime, "Görevli");
 
+        // Bakiyeyle alınmış biletin parası müşterinin bakiyesine hemen geri eklenir
+        await TicketCancellation.ApplyWalletRefundAsync(_context, refund);
+
         if (refund is not null)
         {
             _context.Refunds.Add(refund);

@@ -234,12 +234,45 @@ public class ShopController : ControllerBase
             prices = CampaignPricing.CalculatePrices(campaign!, session.Price, seats.Count);
         }
 
-        if (!PaymentBanks.IsValid(request.BankName))
+        // ÖDEME YÖNTEMİ: kart veya sinema bakiyesi
+        var turkish = new System.Globalization.CultureInfo("tr-TR");
+        var paymentMethod = request.PaymentMethod;
+        string? cardHolder = null;
+        var walletDiscount = 0m;
+
+        if (!PaymentMethods.IsValid(paymentMethod))
         {
-            return BadRequest(new ErrorResponse { Message = "Geçersiz banka. Listeden bir banka seçiniz." });
+            return BadRequest(new ErrorResponse { Message = "Geçersiz ödeme yöntemi." });
         }
 
-        var cardHolder = request.CardHolderName.Trim().ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+        if (paymentMethod == PaymentMethods.Card)
+        {
+            // Kartla ödemede iade için kart özeti zorunlu
+            if (string.IsNullOrWhiteSpace(request.CardLast4) || string.IsNullOrWhiteSpace(request.CardHolderName))
+            {
+                return BadRequest(new ErrorResponse { Message = "Kart bilgilerini giriniz." });
+            }
+
+            if (request.BankName is null || !PaymentBanks.IsValid(request.BankName))
+            {
+                return BadRequest(new ErrorResponse { Message = "Geçersiz banka. Listeden bir banka seçiniz." });
+            }
+
+            cardHolder = request.CardHolderName.Trim().ToUpper(turkish);
+        }
+        else
+        {
+            // Bakiye sadece müşteri hesabında olur
+            if (customerUserId is null)
+            {
+                return BadRequest(new ErrorResponse { Message = "Sinema bakiyesiyle ödemek için giriş yapın." });
+            }
+
+            // Bakiyeyle ödemede (kampanya indiriminden sonra) toplamdan 100 TL daha indirim
+            var beforeWallet = prices.Sum();
+            prices = CampaignPricing.ApplyAmountDiscount(prices, WalletPayment.Discount);
+            walletDiscount = beforeWallet - prices.Sum();
+        }
 
         var phone = string.IsNullOrWhiteSpace(request.CustomerPhone) ? null : request.CustomerPhone.Trim();
         var now = DateTime.Now;
@@ -260,9 +293,11 @@ public class ShopController : ControllerBase
             SoldAt = now,
             SalePrice = prices[index],
             CampaignId = campaign?.Id,
-            CardLast4 = request.CardLast4,
+            PaymentMethod = paymentMethod,
+            // bakiyeyle ödemede kart bilgisi yok
+            CardLast4 = paymentMethod == PaymentMethods.Card ? request.CardLast4 : null,
             CardHolderName = cardHolder,
-            BankName = request.BankName
+            BankName = paymentMethod == PaymentMethods.Card ? request.BankName : null
         }).ToList();
 
         // Kullanım sayısını artırma ve biletleri kaydetme birlikte olmalı: biri başarısız olursa
@@ -284,6 +319,28 @@ public class ShopController : ControllerBase
             {
                 return BadRequest(new ErrorResponse { Message = "Bu kampanya kodunun kullanım hakkı dolmuştur." });
             }
+        }
+
+        // Bakiyeyle ödeme: bakiye yetiyorsa düş. Bu da aynı transaction'ın içinde;
+        // bilet kaydı başarısız olursa bakiye de eski haline döner.
+        decimal? newWalletBalance = null;
+
+        if (paymentMethod == PaymentMethods.Wallet)
+        {
+            var walletOwner = await _context.Users.FirstAsync(user => user.Id == customerUserId);
+            var amountToPay = prices.Sum();
+
+            if (walletOwner.WalletBalance < amountToPay)
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Message = $"Sinema bakiyeniz yetersiz. Bakiyeniz: {walletOwner.WalletBalance.ToString("N2", turkish)} TL, " +
+                              $"ödenecek tutar: {amountToPay.ToString("N2", turkish)} TL."
+                });
+            }
+
+            walletOwner.WalletBalance -= amountToPay;
+            newWalletBalance = walletOwner.WalletBalance;
         }
 
         _context.Tickets.AddRange(tickets);
@@ -325,6 +382,9 @@ public class ShopController : ControllerBase
             TotalPrice = totalPrice,
             CampaignName = campaign?.Name,
             CampaignCode = campaign?.Code,
+            PaymentMethod = paymentMethod,
+            WalletDiscount = walletDiscount,
+            NewWalletBalance = newWalletBalance,
             Tickets = tickets.Select(ticket => new
             {
                 ticket.Id,
@@ -378,6 +438,7 @@ public class ShopController : ControllerBase
             RefundAmount = tickets.Sum(t => t.SalePrice),
             ticket.CardLast4,
             ticket.BankName,
+            RefundMethod = TicketCancellation.ResolveRefundMethod(ticket, null),
             CanCancel = canCancel,
             CancelDeadline = TicketCancellation.CancelDeadline(info.StartTime),
             Message = canCancel
@@ -410,6 +471,7 @@ public class ShopController : ControllerBase
         var tickets = await TicketCancellation.GetTicketsToCancelAsync(_context, ticket);
         var cancelledBy = ticket.CustomerUserId is null ? "Misafir" : "Müşteri";
         var refund = TicketCancellation.CreateRefund(tickets, info.MovieTitle, info.StartTime, cancelledBy);
+        var newWalletBalance = await TicketCancellation.ApplyWalletRefundAsync(_context, refund);
 
         _context.Tickets.RemoveRange(tickets);
 
@@ -425,7 +487,7 @@ public class ShopController : ControllerBase
             CancelledCount = tickets.Count,
             Seats = tickets.Select(t => $"{t.SeatRow}{t.SeatNumber}"),
             RefundAmount = refund?.Amount ?? 0,
-            Message = TicketCancellation.RefundMessage(refund)
+            Message = TicketCancellation.RefundMessage(refund, newWalletBalance)
         });
     }
 

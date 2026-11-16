@@ -52,6 +52,13 @@
                     <span class="stat-label">Toplam harcama</span>
                     <strong id="stat-spent" class="stat-value">₺0,00</strong>
                 </div>
+
+                <!--* Sinema bakiyesi: iadeler bakiyeye alınabilir, bakiyeyle ödemede 100 TL indirim -->
+                <div class="stat-box wallet-box">
+                    <span class="stat-label">Sinema bakiyem</span>
+                    <strong id="stat-wallet" class="stat-value">₺0,00</strong>
+                    <small class="muted">Bakiyeyle ödemede 100 TL indirim</small>
+                </div>
             </div>
 
             <section class="account-section" aria-labelledby="upcoming-heading">
@@ -74,6 +81,40 @@
 
                 <ul id="past-list" class="booking-list"></ul>
             </section>
+
+            <!--* İPTAL PENCERESİ: iade nereye yapılsın? (bakiye / kart)
+                <dialog> tarayıcının hazır pencere elemanıdır; showModal() ile açılır. -->
+            <dialog id="refund-dialog" class="refund-dialog">
+                <form method="dialog">
+                    <h2>Bileti iptal et</h2>
+                    <p id="refund-dialog-text" class="muted"></p>
+
+                    <div id="refund-options">
+                        <p><strong>İade nereye yapılsın?</strong></p>
+
+                        <label class="payment-option">
+                            <input type="radio" name="refund-method" value="Wallet" checked>
+                            <span>
+                                Sinema bakiyeme
+                                <small class="muted">Hemen eklenir. Bakiyeyle her alışverişte 100 TL indirim.</small>
+                            </span>
+                        </label>
+
+                        <label class="payment-option">
+                            <input type="radio" name="refund-method" value="Card">
+                            <span>
+                                Kartıma
+                                <small id="refund-card-text" class="muted">Birkaç iş günü içinde kartınıza yapılır.</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="dialog-actions">
+                        <button type="submit" value="cancel" class="secondary">Vazgeç</button>
+                        <button type="submit" value="confirm" class="danger">Bileti iptal et</button>
+                    </div>
+                </form>
+            </dialog>
 
             <!--* İptal edilen biletlerin iadeleri (iade kaydı yoksa bölüm gizli kalır) -->
             <section id="refunds-section" class="account-section" aria-labelledby="refunds-heading" hidden>

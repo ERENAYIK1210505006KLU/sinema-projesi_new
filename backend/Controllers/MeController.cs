@@ -12,6 +12,8 @@ namespace Sinema.Api.Controllers;
 //* GİRİŞ YAPAN MÜŞTERİNİN KENDİ BİLGİLERİ
 //* GET  /api/me/tickets            → müşterinin yaklaşan biletleri, gittiği filmler ve iadeleri
 //* POST /api/me/tickets/5/cancel   → müşterinin kendi biletini iptal etmesi (seansa 2 saatten fazla varsa)
+//*                                    gövde: { "refundMethod": "Card" | "Wallet" } (iade karta mı, bakiyeye mi)
+//* GET  /api/me/wallet              → sinema bakiyesi ve bakiyeyle ödemedeki indirim tutarı
 //*
 //* [Authorize(Roles = Customer)]: sadece müşteri rolü girebilir. Görevli/yönetici 403 alır;
 //* onlar bütün biletleri zaten /api/tickets adresinden görüyor.
@@ -56,6 +58,7 @@ public class MeController : ControllerBase
                 ticket.SeatNumber,
                 ticket.Code,
                 ticket.SalePrice,
+                ticket.PaymentMethod,
                 SessionId = session.Id,
                 session.StartTime,
                 MovieId = movie.Id,
@@ -85,6 +88,8 @@ public class MeController : ControllerBase
                     StartTime = first.StartTime,
                     TotalPrice = group.Sum(row => row.SalePrice),
                     CanCancel = TicketCancellation.CanCustomerCancel(first.StartTime),
+                    // bakiyeyle alınan biletin iadesi her zaman bakiyeye yapılır (seçim sorulmaz)
+                    PaidWithWallet = first.PaymentMethod == PaymentMethods.Wallet,
                     CancelDeadline = TicketCancellation.CancelDeadline(first.StartTime),
                     Tickets = group
                         .OrderBy(row => row.SeatRow)
@@ -110,7 +115,13 @@ public class MeController : ControllerBase
 
         var past = rows.Where(row => row.StartTime <= now).ToList();
 
-        // 4) Müşterinin iadeleri
+        // 4) Sinema bakiyesi
+        var walletBalance = await _context.Users
+            .Where(user => user.Id == userId)
+            .Select(user => user.WalletBalance)
+            .FirstOrDefaultAsync();
+
+        // 5) Müşterinin iadeleri
         var refunds = await _context.Refunds
             .AsNoTracking()
             .Where(refund => refund.CustomerUserId == userId)
@@ -123,6 +134,7 @@ public class MeController : ControllerBase
                 CardLast4 = refund.CardLast4,
                 BankName = refund.BankName,
                 Status = refund.Status,
+                RefundMethod = refund.RefundMethod,
                 CancelledAt = refund.CancelledAt
             })
             .ToListAsync();
@@ -140,7 +152,8 @@ public class MeController : ControllerBase
                 .Where(booking => booking.StartTime <= now)
                 .OrderByDescending(booking => booking.StartTime)
                 .ToList(),
-            Refunds = refunds
+            Refunds = refunds,
+            WalletBalance = walletBalance
         });
     }
 
@@ -151,8 +164,13 @@ public class MeController : ControllerBase
     //   - Kampanyalı alışverişte aynı alışverişin bütün biletleri birlikte iptal olur (bkz. TicketCancellation).
     //   - Biletler silinir, ödenen tutar için "Bekliyor" durumunda iade kaydı açılır.
     [HttpPost("tickets/{id:int}/cancel")]
-    public async Task<IActionResult> CancelMyTicket(int id)
+    public async Task<IActionResult> CancelMyTicket(int id, [FromBody] CancelTicketRequest request)
     {
+        if (!PaymentMethods.IsValid(request.RefundMethod))
+        {
+            return BadRequest(new ErrorResponse { Message = "İadenin nereye yapılacağını seçiniz." });
+        }
+
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized();
@@ -183,7 +201,11 @@ public class MeController : ControllerBase
         }
 
         var tickets = await TicketCancellation.GetTicketsToCancelAsync(_context, ticket);
-        var refund = TicketCancellation.CreateRefund(tickets, info.Title, info.StartTime, "Müşteri");
+        var refund = TicketCancellation.CreateRefund(
+            tickets, info.Title, info.StartTime, "Müşteri", request.RefundMethod);
+
+        // Bakiyeye iade seçildiyse tutar hemen bakiyeye eklenir
+        var newWalletBalance = await TicketCancellation.ApplyWalletRefundAsync(_context, refund);
 
         _context.Tickets.RemoveRange(tickets);
 
@@ -199,7 +221,26 @@ public class MeController : ControllerBase
             CancelledCount = tickets.Count,
             Seats = tickets.Select(t => $"{t.SeatRow}{t.SeatNumber}"),
             RefundAmount = refund?.Amount ?? 0,
-            Message = TicketCancellation.RefundMessage(refund)
+            RefundMethod = refund?.RefundMethod,
+            NewWalletBalance = newWalletBalance,
+            Message = TicketCancellation.RefundMessage(refund, newWalletBalance)
         });
+    }
+
+    // Müşterinin sinema bakiyesi (bilet alma ekranındaki "Bakiye ile öde" seçeneği için)
+    [HttpGet("wallet")]
+    public async Task<IActionResult> GetWallet()
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var balance = await _context.Users
+            .Where(user => user.Id == userId)
+            .Select(user => user.WalletBalance)
+            .FirstOrDefaultAsync();
+
+        return Ok(new { Balance = balance, Discount = WalletPayment.Discount });
     }
 }

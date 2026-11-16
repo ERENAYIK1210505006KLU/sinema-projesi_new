@@ -39,6 +39,10 @@ public class Refund
 
     public string? BankName { get; set; }
 
+    // iade nereye yapılacak: "Card" (ödeme yapılan karta) veya "Wallet" (sinema bakiyesine).
+    // Bakiyeye iade anında yapılır, kayıt doğrudan "Tamamlandı" olur.
+    public string RefundMethod { get; set; } = PaymentMethods.Card;
+
     // iptali kim yaptı: "Müşteri", "Misafir" veya "Görevli"
     public string CancelledBy { get; set; } = string.Empty;
 

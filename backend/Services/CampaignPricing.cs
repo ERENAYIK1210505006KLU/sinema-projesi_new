@@ -84,21 +84,7 @@ public static class CampaignPricing
         }
         else if (campaign.Type == CampaignTypes.Amount)
         {
-            var subtotal = ticketPrice * ticketCount;
-
-            // İndirim, toplamdan büyük olamaz: 100 TL'lik sepete 150 TL indirim → 100 TL indirim
-            var discount = Math.Round(Math.Min(campaign.Value, subtotal), 2);
-
-            // İndirimi biletlere kuruşu kuruşuna dağıtıyoruz ki bilet fiyatlarının toplamı
-            // ödenen tutara tam eşit olsun. Örn. 10 TL indirim, 3 bilet → 3,34 + 3,33 + 3,33
-            var share = Math.Floor(discount * 100 / ticketCount) / 100;
-            var extraCents = (int)((discount - share * ticketCount) * 100);
-
-            for (var i = 0; i < prices.Count; i++)
-            {
-                var ticketDiscount = i < extraCents ? share + 0.01m : share;
-                prices[i] = ticketPrice - ticketDiscount;
-            }
+            prices = ApplyAmountDiscount(prices, campaign.Value);
         }
         else if (campaign.Type == CampaignTypes.GiftTicket)
         {
@@ -113,5 +99,42 @@ public static class CampaignPricing
         }
 
         return prices;
+    }
+
+    // Toplamdan sabit bir tutar düşer ve indirimi biletlere dağıtır.
+    // Hem "tutar indirimi" kampanyası hem de sinema bakiyesiyle ödemedeki 100 TL indirim bunu kullanır.
+    //   - İndirim toplamdan büyük olamaz: 100 TL'lik sepete 150 TL indirim → 100 TL indirim (toplam 0 olur)
+    //   - Bir bilet 0'ın altına inmesin diye indirim, biletlerin fiyatı oranında değil sırayla dağıtılır.
+    //   - Kuruşu kuruşuna dağıtıyoruz ki bilet fiyatlarının toplamı ödenen tutara tam eşit olsun.
+    //     Örn. 10 TL indirim, 3 bilet → 3,34 + 3,33 + 3,33
+    public static List<decimal> ApplyAmountDiscount(List<decimal> prices, decimal amount)
+    {
+        var result = prices.ToList();
+        var total = result.Sum();
+        var discount = Math.Round(Math.Min(amount, total), 2);
+
+        // Önce indirimi eşit paylara bölmeyi dene (hediye bilet gibi 0 TL'lik biletler hariç)
+        var paidIndexes = Enumerable.Range(0, result.Count).Where(i => result[i] > 0).ToList();
+
+        if (paidIndexes.Count == 0 || discount <= 0)
+        {
+            return result;
+        }
+
+        var share = Math.Floor(discount * 100 / paidIndexes.Count) / 100;
+        var extraCents = (int)((discount - share * paidIndexes.Count) * 100);
+        var remaining = 0m;   // bir biletin fiyatından büyük düşen pay, sonraki biletlerden düşülür
+
+        for (var k = 0; k < paidIndexes.Count; k++)
+        {
+            var i = paidIndexes[k];
+            var ticketDiscount = (k < extraCents ? share + 0.01m : share) + remaining;
+            var applied = Math.Min(ticketDiscount, result[i]);
+
+            result[i] -= applied;
+            remaining = ticketDiscount - applied;
+        }
+
+        return result;
     }
 }

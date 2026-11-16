@@ -125,18 +125,20 @@ async function cancelTicket(ticket, booking, button) {
 
     const question = hasCampaign
         ? `${seatLabel(ticket.seatRow, ticket.seatNumber)} kampanyayla alındığı için aynı alışverişteki ` +
-          "bütün biletler birlikte iptal edilecek. Devam etmek istiyor musunuz?"
-        : `${booking.movieTitle} filmi için ${seatLabel(ticket.seatRow, ticket.seatNumber)} koltuğunu ` +
-          "iptal etmek istiyor musunuz?";
+          "bütün biletler birlikte iptal edilecek."
+        : `${booking.movieTitle} filmi için ${seatLabel(ticket.seatRow, ticket.seatNumber)} koltuğu iptal edilecek.`;
 
-    if (!window.confirm(question)) {
-        return;
+    //* Pencereyi aç ve müşterinin seçimini bekle
+    const refundMethod = await askRefundMethod(question, booking.paidWithWallet);
+
+    if (!refundMethod) {
+        return;   //* Vazgeç
     }
 
     button.disabled = true;
 
     try {
-        const result = await api.cancelMyTicket(ticket.id);
+        const result = await api.cancelMyTicket(ticket.id, refundMethod);
         await loadAccount();
         accountMessage.classList.remove("is-error");
         accountMessage.textContent = result.message;
@@ -145,6 +147,36 @@ async function cancelTicket(ticket, booking, button) {
         accountMessage.textContent = error.message;
         button.disabled = false;
     }
+}
+
+//* İptal penceresini açar ve müşterinin seçtiği iade yöntemini döndürür ("Wallet" / "Card").
+//* Vazgeçerse null döner. Bakiyeyle alınan biletlerde seçim sorulmaz, iade bakiyeye yapılır.
+function askRefundMethod(question, paidWithWallet) {
+    const dialog = document.getElementById("refund-dialog");
+
+    document.getElementById("refund-dialog-text").textContent = paidWithWallet
+        ? `${question} Bu biletler sinema bakiyesiyle alındığı için iade bakiyenize yapılacak.`
+        : question;
+
+    document.getElementById("refund-options").hidden = paidWithWallet;
+    dialog.querySelector('input[value="Wallet"]').checked = true;
+
+    //* Promise: pencere kapanınca (close olayı) hangi butona basıldığına göre cevap verir.
+    return new Promise(resolve => {
+        dialog.addEventListener("close", () => {
+            if (dialog.returnValue !== "confirm") {
+                resolve(null);
+                return;
+            }
+
+            resolve(paidWithWallet
+                ? "Wallet"
+                : dialog.querySelector('input[name="refund-method"]:checked').value);
+        }, { once: true });
+
+        dialog.returnValue = "";
+        dialog.showModal();
+    });
 }
 
 //* İade satırı:  Cars · B8, B9          ₺720,00   [Bekliyor]
@@ -159,8 +191,9 @@ function createRefundItem(refund) {
 
     const detail = document.createElement("p");
     detail.className = "muted";
-    detail.textContent =
-        `${refund.bankName ?? ""} **** ${refund.cardLast4 ?? "----"} · ${formatDateTime(refund.cancelledAt)}`;
+    detail.textContent = refund.refundMethod === "Wallet"
+        ? `Sinema bakiyesine · ${formatDateTime(refund.cancelledAt)}`
+        : `${refund.bankName ?? ""} **** ${refund.cardLast4 ?? "----"} · ${formatDateTime(refund.cancelledAt)}`;
 
     info.append(title, detail);
 
@@ -169,7 +202,9 @@ function createRefundItem(refund) {
 
     const status = document.createElement("span");
     status.className = refund.status === "Tamamlandı" ? "stock-badge stock-ok" : "stock-badge stock-low";
-    status.textContent = refund.status === "Tamamlandı" ? "İade edildi" : "İade bekliyor";
+    status.textContent = refund.refundMethod === "Wallet"
+        ? "Bakiyeye eklendi"
+        : (refund.status === "Tamamlandı" ? "İade edildi" : "İade bekliyor");
 
     item.append(info, amount, status);
     return item;
@@ -188,6 +223,7 @@ async function loadAccount() {
     document.getElementById("stat-tickets").textContent = data.ticketCount;
     document.getElementById("stat-movies").textContent = data.watchedMovieCount;
     document.getElementById("stat-spent").textContent = formatPrice(data.totalSpent);
+    document.getElementById("stat-wallet").textContent = formatPrice(data.walletBalance);
 
     renderList("upcoming-list", "upcoming-empty", data.upcoming, false);
     renderList("past-list", "past-empty", data.past, true);

@@ -51,6 +51,22 @@ const cardExpiry = document.getElementById("card-expiry");
 const cardCvv = document.getElementById("card-cvv");
 const cardBank = document.getElementById("card-bank");
 
+//* Ödeme yöntemi (müşteri): kart veya sinema bakiyesi
+const paymentMethods = document.getElementById("payment-methods");
+const cardFields = document.getElementById("card-fields");
+const walletBalanceText = document.getElementById("wallet-balance-text");
+let walletBalance = 0;          //* müşterinin sinema bakiyesi (GET /api/me/wallet)
+let walletDiscount = 100;       //* bakiyeyle ödemedeki indirim (backend'den gelir)
+
+//* Seçili ödeme yöntemi: "Card" veya "Wallet" (misafirde her zaman kart)
+function selectedPaymentMethod() {
+    if (!isCustomer()) {
+        return "Card";
+    }
+
+    return document.querySelector('input[name="payment-method"]:checked').value;
+}
+
 //* Sayfanın durumu
 let currentUser = null;        //* giriş yapan kullanıcı (yoksa null = misafir)
 let currentSession = null;     //* seçilen seans
@@ -331,21 +347,45 @@ function updateSummary() {
         : `${selectedSeats.map(seat => seatLabel(seat.seatRow, seat.seatNumber)).join(", ")} · ` +
           `${count} × ${formatPrice(price)}`;
 
-    //* Kampanya kodu geçerliyse "Ara toplam / İndirim (KOD) / Ödenecek", değilse sadece "Toplam"
+    //* Tutarlar: ara toplam → (kampanya indirimi) → (bakiye indirimi) → ödenecek
+    //* Bu hesap sadece GÖSTERMEK içindir; asıl tutarı satın almada backend yeniden hesaplar.
+    const subtotal = campaignResult ? campaignResult.subtotal : count * price;
+    const afterCampaign = campaignResult ? campaignResult.total : count * price;
+    const useWallet = selectedPaymentMethod() === "Wallet" && count > 0;
+    const walletAmount = useWallet ? Math.min(walletDiscount, afterCampaign) : 0;
+    const toPay = afterCampaign - walletAmount;
+
+    document.getElementById("summary-subtotal").textContent = formatPrice(subtotal);
+
+    //* Kampanya satırı
+    document.getElementById("campaign-line").hidden = !campaignResult;
+
     if (campaignResult) {
-        document.getElementById("summary-subtotal").textContent = formatPrice(campaignResult.subtotal);
         document.getElementById("summary-discount-label").textContent = `İndirim (${campaignResult.code})`;
         document.getElementById("summary-discount").textContent = `−${formatPrice(campaignResult.discount)}`;
-        summaryTotalLabel.textContent = "Ödenecek";
-        summaryTotal.textContent = formatPrice(campaignResult.total);
-    } else {
-        summaryTotalLabel.textContent = "Toplam";
-        summaryTotal.textContent = formatPrice(count * price);
     }
 
-    priceLines.hidden = !campaignResult;
+    //* Bakiye satırı
+    document.getElementById("wallet-line").hidden = !useWallet;
+    document.getElementById("summary-wallet").textContent = `−${formatPrice(walletAmount)}`;
+
+    const hasDiscount = Boolean(campaignResult) || useWallet;
+    priceLines.hidden = !hasDiscount;
+    summaryTotalLabel.textContent = hasDiscount ? "Ödenecek" : "Toplam";
+    summaryTotal.textContent = formatPrice(toPay);
+
+    //* Bakiye yetiyor mu?
+    const walletShort = useWallet && toPay > walletBalance;
+
+    if (isCustomer()) {
+        walletBalanceText.textContent = walletShort
+            ? `Bakiyeniz: ${formatPrice(walletBalance)} — bu alışveriş için yetersiz`
+            : `Bakiyeniz: ${formatPrice(walletBalance)}`;
+        walletBalanceText.classList.toggle("is-error", walletShort);
+    }
+
     //* Kod kontrol edilirken satın almayı beklet: ekrandaki tutar henüz güncel olmayabilir.
-    buyButton.disabled = count === 0 || applyCampaignButton.disabled;
+    buyButton.disabled = count === 0 || applyCampaignButton.disabled || walletShort;
 }
 
 // ---------------------------------------------------------------------
@@ -448,6 +488,9 @@ function renderBuyerFields() {
     //* (Görevli/yönetici bu sayfayı açarsa ikisi de gizli kalır.)
     campaignBox.hidden = !isCustomer();
     campaignGuest.hidden = currentUser !== null;
+
+    //* Ödeme yöntemi seçimi sadece müşteriye (bakiye hesaba bağlı)
+    paymentMethods.hidden = !isCustomer();
 
     if (isCustomer()) {
         buyerAccount.textContent =
@@ -566,7 +609,10 @@ buyForm.addEventListener("submit", async (event) => {
         return;
     }
 
-    const cardError = checkCardFields();
+    const paymentMethod = selectedPaymentMethod();
+
+    //* Kart alanları sadece kartla ödemede kontrol edilir
+    const cardError = paymentMethod === "Card" ? checkCardFields() : null;
 
     if (cardError) {
         buyMessage.textContent = cardError;
@@ -588,10 +634,11 @@ buyForm.addEventListener("submit", async (event) => {
             customerPhone: buyerPhone.value.trim() || null,
             //* Sadece geçerli olduğu görülen kod gönderilir; indirimi backend yeniden hesaplar.
             campaignCode: campaignResult ? campaignResult.code : null,
+            paymentMethod: paymentMethod,
             //* Kartın TAMAMI gönderilmez: sadece son 4 hane, kart sahibi ve banka (iade için)
-            cardLast4: cardNumber.value.replace(/\D/g, "").slice(-4),
-            cardHolderName: cardName.value.trim(),
-            bankName: cardBank.value
+            cardLast4: paymentMethod === "Card" ? cardNumber.value.replace(/\D/g, "").slice(-4) : null,
+            cardHolderName: paymentMethod === "Card" ? cardName.value.trim() : null,
+            bankName: paymentMethod === "Card" ? cardBank.value : null
         });
 
         showDone(order);
@@ -626,6 +673,17 @@ function showDone(order) {
             `Ödenen ${formatPrice(order.totalPrice)}`;
     }
 
+    //* Bakiyeyle ödendiyse kazanılan indirim ve kalan bakiye
+    const doneWallet = document.getElementById("done-wallet");
+    doneWallet.hidden = order.paymentMethod !== "Wallet";
+
+    if (order.paymentMethod === "Wallet") {
+        walletBalance = order.newWalletBalance;
+        doneWallet.textContent =
+            `Sinema bakiyesiyle ödendi: ${formatPrice(order.walletDiscount)} bakiye indirimi kazandınız. ` +
+            `Kalan bakiyeniz: ${formatPrice(order.newWalletBalance)}`;
+    }
+
     const list = document.getElementById("done-tickets");
     list.replaceChildren();
 
@@ -654,6 +712,7 @@ function showDone(order) {
     document.getElementById("done-guest-note").hidden = !order.isGuest;
     document.getElementById("done-customer-note").hidden = order.isGuest;
     buyForm.reset();
+    cardFields.hidden = false;   //* reset ödeme yöntemini "Kart"a döndürür
     clearCampaign();
     updateCardPreview();
     showStep("done");
@@ -668,6 +727,31 @@ document.getElementById("buy-again").addEventListener("click", () => {
     showStep("sessions");
     loadPrograms();
 });
+
+//* Ödeme yöntemi değişince kart alanlarını göster/gizle ve tutarları yeniden hesapla.
+document.querySelectorAll('input[name="payment-method"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+        cardFields.hidden = selectedPaymentMethod() === "Wallet";
+        buyMessage.textContent = "";
+        updateSummary();
+    });
+});
+
+//* Müşterinin sinema bakiyesini alır (GET /api/me/wallet)
+async function loadWallet() {
+    if (!isCustomer()) {
+        return;
+    }
+
+    try {
+        const wallet = await api.getWallet();
+        walletBalance = wallet.balance;
+        walletDiscount = wallet.discount;
+        updateSummary();
+    } catch (error) {
+        buyMessage.textContent = error.message;
+    }
+}
 
 //* Banka seçim kutusunu GET /api/shop/banks listesiyle doldurur.
 async function loadBanks() {
@@ -699,6 +783,7 @@ async function initializeShop() {
     renderBuyerFields();
     renderDays();
     loadBanks();
+    loadWallet();
     await loadPrograms();
 }
 

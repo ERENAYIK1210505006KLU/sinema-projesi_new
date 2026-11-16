@@ -185,8 +185,11 @@ const api = {
         apiRequest("/api/shop/tickets/cancel", jsonBody("POST", { code, email })),
 
     //* Müşterinin kendi biletini iptal etmesi (Biletlerim)
-    cancelMyTicket: (ticketId) =>
-        apiRequest(`/api/me/tickets/${ticketId}/cancel`, { method: "POST" }),
+    //* refundMethod: "Card" (karta iade) veya "Wallet" (sinema bakiyesine iade)
+    cancelMyTicket: (ticketId, refundMethod) =>
+        apiRequest(`/api/me/tickets/${ticketId}/cancel`, jsonBody("POST", { refundMethod })),
+    //* Sinema bakiyesi: { balance, discount }
+    getWallet: () => apiRequest("/api/me/wallet"),
 
     //* İadeler (yönetici/görevli). status: "Bekliyor", "Tamamlandı" veya boş (hepsi)
     getRefunds: (status) => apiRequest(

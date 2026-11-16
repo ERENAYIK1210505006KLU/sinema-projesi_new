@@ -276,6 +276,10 @@ namespace Sinema.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RefundMethod")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Seats")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -363,6 +367,9 @@ namespace Sinema.Api.Migrations
                     b.Property<int?>("CustomerUserId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PaymentMethod")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("SalePrice")
                         .HasColumnType("TEXT");
 
@@ -425,6 +432,9 @@ namespace Sinema.Api.Migrations
 
                     b.Property<string>("Username")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("WalletBalance")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

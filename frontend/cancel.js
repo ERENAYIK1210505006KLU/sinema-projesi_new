@@ -74,9 +74,11 @@ function showDetails(ticket) {
     }
 
     document.getElementById("detail-refund").textContent = formatPrice(ticket.refundAmount);
-    document.getElementById("detail-card").textContent = ticket.cardLast4
-        ? `İade, ödeme yaptığınız ${ticket.bankName} **** ${ticket.cardLast4} numaralı karta yapılacaktır.`
-        : "";
+    document.getElementById("detail-card").textContent = ticket.refundMethod === "Wallet"
+        ? "Bilet sinema bakiyesiyle alındığı için iade bakiyenize yapılacaktır."
+        : (ticket.cardLast4
+            ? `İade, ödeme yaptığınız ${ticket.bankName} **** ${ticket.cardLast4} numaralı karta yapılacaktır.`
+            : "");
 
     if (ticket.canCancel) {
         detailWarning.textContent =

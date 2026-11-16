@@ -56,9 +56,12 @@ function createRefundRow(refund) {
     addCell(`${refund.movieTitle} · ${formatDateTime(refund.sessionStartTime)}`);
     addCell(`${refund.seats}\n${refund.ticketCodes}`, "refund-seats");
     addCell(`${refund.customerName}\n${refund.customerEmail ?? ""}`, "refund-customer");
-    addCell(refund.cardLast4
-        ? `${refund.bankName}\n**** ${refund.cardLast4} · ${refund.cardHolderName}`
-        : "-", "refund-card");
+    //* Bakiyeye yapılan iade anında tamamlanır; karta iadede kart özeti gösterilir.
+    addCell(refund.refundMethod === "Wallet"
+        ? "Sinema bakiyesi"
+        : (refund.cardLast4
+            ? `${refund.bankName}\n**** ${refund.cardLast4} · ${refund.cardHolderName}`
+            : "-"), "refund-card");
     addCell(formatPrice(refund.amount), "refund-amount");
 
     const statusCell = addCell("");

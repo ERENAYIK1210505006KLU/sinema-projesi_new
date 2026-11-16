@@ -17,6 +17,9 @@ public class MyTicketsResponse
 
     public List<MyBookingItem> Past { get; set; } = new();
 
+    // sinema bakiyesi (cüzdan)
+    public decimal WalletBalance { get; set; }
+
     // müşterinin iptal ettiği biletlerin iadeleri (en yenisi en üstte)
     public List<MyRefundItem> Refunds { get; set; } = new();
 }
@@ -36,6 +39,9 @@ public class MyRefundItem
 
     // "Bekliyor" veya "Tamamlandı"
     public string Status { get; set; } = string.Empty;
+
+    // "Card" (karta iade) veya "Wallet" (bakiyeye iade)
+    public string RefundMethod { get; set; } = string.Empty;
 
     public DateTime CancelledAt { get; set; }
 }
@@ -59,6 +65,9 @@ public class MyBookingItem
 
     // seansa 2 saatten fazla varsa biletler iptal edilebilir
     public bool CanCancel { get; set; }
+
+    // bu biletler sinema bakiyesiyle mi alındı
+    public bool PaidWithWallet { get; set; }
 
     // iptal için son an (seanstan 2 saat önce)
     public DateTime CancelDeadline { get; set; }

@@ -59,4 +59,7 @@ public class Ticket
     public string? CardHolderName { get; set; }
 
     public string? BankName { get; set; }
+
+    // online ödemenin nasıl yapıldığı: "Card" (kart) veya "Wallet" (sinema bakiyesi). Gişe biletinde boş.
+    public string? PaymentMethod { get; set; }
 }
