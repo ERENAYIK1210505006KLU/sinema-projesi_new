@@ -49,4 +49,14 @@ public class Ticket
     // online alışverişte kullanılan kampanya (kampanyasız biletlerde boş).
     // Kampanya indirimi SalePrice'a zaten yansıtılmıştır; bu alan "hangi kampanyayla alındı" bilgisidir.
     public int? CampaignId { get; set; }
+
+    // ONLINE ÖDEMENİN ÖZETİ (iade yapabilmek için)
+    // Gerçek bir ödeme altyapısı (sanal POS) olmadığı için kart numarasının TAMAMI, son kullanma tarihi
+    // ve CVV hiçbir yerde SAKLANMAZ. Sadece iadede kartı bulabilmek için gereken özet bilgi tutulur:
+    // kart numarasının son 4 hanesi, kart üzerindeki isim ve banka adı. (Gişe biletlerinde boş.)
+    public string? CardLast4 { get; set; }
+
+    public string? CardHolderName { get; set; }
+
+    public string? BankName { get; set; }
 }

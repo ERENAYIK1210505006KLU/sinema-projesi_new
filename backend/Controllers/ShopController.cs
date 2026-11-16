@@ -14,6 +14,9 @@ namespace Sinema.Api.Controllers;
 //* ONLINE BİLET SATIŞI (müşteri tarafı)
 //* GET  /api/shop/sessions/5  → seansın bilgisi ve koltuk haritası (dolu/boş)
 //* POST /api/shop/tickets     → bilet satın alma (hesapla veya misafir olarak, isteğe bağlı kampanya koduyla)
+//* GET  /api/shop/banks       → ödeme ekranındaki banka listesi
+//* POST /api/shop/tickets/lookup → bilet numarası + e-posta ile bileti bulur (iptal ekranı)
+//* POST /api/shop/tickets/cancel → bilet numarası + e-posta ile bileti iptal eder (seansa 2 saatten fazla varsa)
 //* Müşteri kampanyaları (liste ve kod kontrolü) CustomerCampaignsController'dadır.
 //*
 //* Seans listesi için ziyaretçi ekranının adresi (/api/visitor/program) kullanılıyor.
@@ -100,6 +103,13 @@ public class ShopController : ControllerBase
         });
     }
 
+    // Ödeme ekranındaki "Banka" seçim kutusunun listesi
+    [HttpGet("banks")]
+    public IActionResult GetBanks()
+    {
+        return Ok(PaymentBanks.All);
+    }
+
     // Online bilet satın alma.
     // İş kuralları:
     //   - Seans var olmalı ve henüz başlamamış olmalı.
@@ -107,6 +117,8 @@ public class ShopController : ControllerBase
     //   - Misafirse ad ve e-posta zorunlu. Müşteri hesabıyla giriş yapılmışsa bilgiler hesaptan alınır.
     //   - Kampanya kodu sadece müşteri hesabıyla kullanılabilir. İndirim burada YENİDEN hesaplanır;
     //     tarayıcının gösterdiği tutara güvenilmez (biri isteği değiştirip fiyatı düşüremesin).
+    //   - Kampanyanın kullanım limiti varsa her başarılı alışveriş kodu 1 kez kullanmış sayılır.
+    //   - Kartın sadece özeti (son 4 hane, kart sahibi, banka) iade için saklanır.
     //   - Bütün koltuklar TEK SaveChangesAsync ile kaydedilir: biri dolu çıkarsa hiçbiri satılmaz.
     [HttpPost("tickets")]
     public async Task<IActionResult> BuyTickets([FromBody] OnlineTicketRequest request)
@@ -222,6 +234,13 @@ public class ShopController : ControllerBase
             prices = CampaignPricing.CalculatePrices(campaign!, session.Price, seats.Count);
         }
 
+        if (!PaymentBanks.IsValid(request.BankName))
+        {
+            return BadRequest(new ErrorResponse { Message = "Geçersiz banka. Listeden bir banka seçiniz." });
+        }
+
+        var cardHolder = request.CardHolderName.Trim().ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+
         var phone = string.IsNullOrWhiteSpace(request.CustomerPhone) ? null : request.CustomerPhone.Trim();
         var now = DateTime.Now;
 
@@ -240,14 +259,39 @@ public class ShopController : ControllerBase
             Code = CreateTicketCode(),
             SoldAt = now,
             SalePrice = prices[index],
-            CampaignId = campaign?.Id
+            CampaignId = campaign?.Id,
+            CardLast4 = request.CardLast4,
+            CardHolderName = cardHolder,
+            BankName = request.BankName
         }).ToList();
+
+        // Kullanım sayısını artırma ve biletleri kaydetme birlikte olmalı: biri başarısız olursa
+        // diğeri de geri alınsın diye ikisini tek bir veritabanı işleminde (transaction) yapıyoruz.
+        // "await using": metottan transaction onaylanmadan (Commit) çıkılırsa her şey geri alınır.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        if (campaign is not null)
+        {
+            // "Limit dolmadıysa kullanım sayısını 1 artır" tek bir SQL komutu olarak çalışır.
+            // Böylece son hakkı aynı anda iki kişi kullanmaya çalışırsa sadece biri başarılı olur.
+            var updatedRows = await _context.Campaigns
+                .Where(c => c.Id == campaign.Id
+                    && (c.UsageLimit == null || c.UsedCount < c.UsageLimit))
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(c => c.UsedCount, c => c.UsedCount + 1));
+
+            if (updatedRows == 0)
+            {
+                return BadRequest(new ErrorResponse { Message = "Bu kampanya kodunun kullanım hakkı dolmuştur." });
+            }
+        }
 
         _context.Tickets.AddRange(tickets);
 
         try
         {
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (DbUpdateException exception)
             when (exception.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
@@ -291,6 +335,135 @@ public class ShopController : ControllerBase
                 IsGift = campaign?.Type == CampaignTypes.GiftTicket && ticket.SalePrice == 0
             })
         });
+    }
+
+    // ---------------------------------------------------------------------
+    // MİSAFİR (veya hesabıyla alan müşteri) İÇİN BİLET NUMARASIYLA İPTAL
+    // ---------------------------------------------------------------------
+
+    // Bilet numarası ve e-postayla bileti bulur; iptal edilebilir mi, ne kadar iade alınır gösterir.
+    [HttpPost("tickets/lookup")]
+    public async Task<IActionResult> LookupTicket([FromBody] GuestTicketRequest request)
+    {
+        var ticket = await FindTicketByCodeAsync(request);
+
+        if (ticket is null)
+        {
+            return NotFound(new ErrorResponse { Message = TicketNotFoundMessage });
+        }
+
+        var tickets = await TicketCancellation.GetTicketsToCancelAsync(_context, ticket);
+        var info = await GetSessionInfoAsync(ticket.SessionId);
+        var canCancel = TicketCancellation.CanCustomerCancel(info.StartTime);
+
+        string? campaignName = null;
+
+        if (ticket.CampaignId is not null)
+        {
+            campaignName = await _context.Campaigns
+                .Where(c => c.Id == ticket.CampaignId)
+                .Select(c => c.Name)
+                .FirstOrDefaultAsync();
+        }
+
+        return Ok(new
+        {
+            info.MovieTitle,
+            info.HallName,
+            info.StartTime,
+            ticket.CustomerName,
+            CampaignName = campaignName,
+            // kampanyalı alışverişte bütün biletler birlikte iptal olur; ekran bunu listeler
+            Tickets = tickets.Select(t => new { t.Code, t.SeatRow, t.SeatNumber, t.SalePrice }),
+            RefundAmount = tickets.Sum(t => t.SalePrice),
+            ticket.CardLast4,
+            ticket.BankName,
+            CanCancel = canCancel,
+            CancelDeadline = TicketCancellation.CancelDeadline(info.StartTime),
+            Message = canCancel
+                ? null
+                : $"Seansa {TicketCancellation.CancelLimitHours} saatten az kaldığı için bu bilet iptal edilemez."
+        });
+    }
+
+    // Bileti iptal eder: biletler silinir (koltuk tekrar satışa açılır) ve iade kaydı açılır.
+    [HttpPost("tickets/cancel")]
+    public async Task<IActionResult> CancelTicket([FromBody] GuestTicketRequest request)
+    {
+        var ticket = await FindTicketByCodeAsync(request);
+
+        if (ticket is null)
+        {
+            return NotFound(new ErrorResponse { Message = TicketNotFoundMessage });
+        }
+
+        var info = await GetSessionInfoAsync(ticket.SessionId);
+
+        if (!TicketCancellation.CanCustomerCancel(info.StartTime))
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Message = $"Seansa {TicketCancellation.CancelLimitHours} saatten az kaldığı için bu bilet iptal edilemez."
+            });
+        }
+
+        var tickets = await TicketCancellation.GetTicketsToCancelAsync(_context, ticket);
+        var cancelledBy = ticket.CustomerUserId is null ? "Misafir" : "Müşteri";
+        var refund = TicketCancellation.CreateRefund(tickets, info.MovieTitle, info.StartTime, cancelledBy);
+
+        _context.Tickets.RemoveRange(tickets);
+
+        if (refund is not null)
+        {
+            _context.Refunds.Add(refund);
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            CancelledCount = tickets.Count,
+            Seats = tickets.Select(t => $"{t.SeatRow}{t.SeatNumber}"),
+            RefundAmount = refund?.Amount ?? 0,
+            Message = TicketCancellation.RefundMessage(refund)
+        });
+    }
+
+    // Bilet ya da e-posta yanlışsa aynı mesajı veriyoruz: "bu numarada bilet var ama e-posta yanlış"
+    // dersek, başkasının bilet numarasının var olduğunu öğrenmiş olurlar.
+    private const string TicketNotFoundMessage =
+        "Bilet bulunamadı. Bilet numarasını ve bileti alırken yazdığınız e-posta adresini kontrol ediniz.";
+
+    // "snm-7k3p9q", "7K3P9Q" gibi yazımları "SNM-7K3P9Q" biçimine çevirip online bileti arar.
+    private async Task<Ticket?> FindTicketByCodeAsync(GuestTicketRequest request)
+    {
+        var code = request.Code.Trim().ToUpperInvariant();
+
+        if (!code.StartsWith("SNM-"))
+        {
+            code = "SNM-" + code;
+        }
+
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        return await _context.Tickets.FirstOrDefaultAsync(ticket =>
+            ticket.Code == code
+            && ticket.CustomerEmail == email
+            && ticket.SalesChannel == TicketChannels.Online);
+    }
+
+    // Seansın film adı, salon adı ve başlama saati
+    private async Task<(string MovieTitle, string HallName, DateTime StartTime)> GetSessionInfoAsync(int sessionId)
+    {
+        var info = await (
+            from session in _context.Sessions
+            join movie in _context.Movies on session.MovieId equals movie.Id
+            join hall in _context.Halls on session.HallId equals hall.Id
+            where session.Id == sessionId
+            select new { movie.Title, HallName = hall.Name, session.StartTime })
+            .FirstAsync();
+
+        return (info.Title, info.HallName, info.StartTime);
     }
 
     // Girişte gösterilecek kısa bilet kodu: SNM- + 6 karakter.

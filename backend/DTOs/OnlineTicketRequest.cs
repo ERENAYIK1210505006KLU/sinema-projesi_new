@@ -30,6 +30,19 @@ public class OnlineTicketRequest
     // isteğe bağlı kampanya / kupon kodu (sadece giriş yapmış müşteri kullanabilir)
     [MaxLength(20, ErrorMessage = "Kampanya kodu en fazla 20 karakter olabilir.")]
     public string? CampaignCode { get; set; }
+
+    // ÖDEME ÖZETİ: kart numarasının TAMAMI gönderilmez, sadece son 4 hanesi.
+    // Son kullanma tarihi ve CVV hiç gönderilmez (sadece tarayıcıda biçim kontrolü yapılır).
+    [Required(ErrorMessage = "Kart bilgileri zorunludur.")]
+    [RegularExpression("^[0-9]{4}$", ErrorMessage = "Kart numarasının son 4 hanesi geçersiz.")]
+    public string CardLast4 { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Kart üzerindeki isim zorunludur.")]
+    [MaxLength(50, ErrorMessage = "Kart üzerindeki isim en fazla 50 karakter olabilir.")]
+    public string CardHolderName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Banka seçiniz.")]
+    public string BankName { get; set; } = string.Empty;
 }
 
 // Seçilen tek bir koltuk: { "seatRow": "C", "seatNumber": 5 }

@@ -38,7 +38,7 @@ const CAMPAIGN_TYPES = {
         name: "Hediye bilet",
         label: "Bilet sayısı",
         min: 2, max: 6, step: 1,
-        hint: "Örn. 4 yazılırsa 4 bilet alan müşterinin 1 bileti hediye olur."
+        hint: "Örn. 2 yazılırsa her 2 bilete 1 bilet hediye: 2 bilete 1, 4 bilete 2 hediye."
     }
 };
 
@@ -47,6 +47,7 @@ const STATUS_CLASSES = {
     "Aktif": "stock-ok",
     "Başlamadı": "stock-low",
     "Sona erdi": "status-ended",
+    "Tükendi": "status-ended",
     "Durduruldu": "stock-out"
 };
 
@@ -60,7 +61,7 @@ function describeCampaign(campaign) {
         return `${formatPrice(campaign.value)} indirim`;
     }
 
-    return `${campaign.value} bilete 1 bilet hediye`;
+    return `Her ${campaign.value} bilete 1 bilet hediye`;
 }
 
 //* "2026-11-13T00:00:00" → "13.11.2026"
@@ -149,7 +150,14 @@ function createCampaignCard(campaign) {
         `${CAMPAIGN_TYPES[campaign.type]?.name ?? campaign.type} · ` +
         `${formatDate(campaign.startDate)} – ${formatDate(campaign.endDate)}`;
 
-    card.append(header, benefit, dates);
+    //* Kullanım: "3 / 10 kullanıldı" veya "3 kez kullanıldı (sınırsız)"
+    const usage = document.createElement("p");
+    usage.className = "muted";
+    usage.textContent = campaign.usageLimit
+        ? `Kullanım: ${campaign.usedCount} / ${campaign.usageLimit}`
+        : `Kullanım: ${campaign.usedCount} (sınırsız)`;
+
+    card.append(header, benefit, dates, usage);
 
     if (campaign.description) {
         const description = document.createElement("p");
@@ -197,7 +205,8 @@ function toRequest(campaign) {
         value: campaign.value,
         startDate: toInputDate(campaign.startDate),
         endDate: toInputDate(campaign.endDate),
-        isActive: campaign.isActive
+        isActive: campaign.isActive,
+        usageLimit: campaign.usageLimit
     };
 }
 
@@ -254,6 +263,7 @@ function startEditing(campaign) {
     document.getElementById("campaign-end").value = toInputDate(campaign.endDate);
     document.getElementById("campaign-description").value = campaign.description ?? "";
     document.getElementById("campaign-active").checked = campaign.isActive;
+    document.getElementById("campaign-limit").value = campaign.usageLimit ?? "";
 
     campaignFormHeading.textContent = "Kampanyayı düzenle";
     saveCampaignButton.textContent = "Değişiklikleri kaydet";
@@ -294,7 +304,11 @@ campaignForm.addEventListener("submit", async (event) => {
         startDate: document.getElementById("campaign-start").value,
         endDate: document.getElementById("campaign-end").value,
         description: document.getElementById("campaign-description").value.trim() || null,
-        isActive: document.getElementById("campaign-active").checked
+        isActive: document.getElementById("campaign-active").checked,
+        //* boş bırakılırsa null gönderilir → sınırsız
+        usageLimit: document.getElementById("campaign-limit").value
+            ? Number(document.getElementById("campaign-limit").value)
+            : null
     };
 
     if (campaign.endDate < campaign.startDate) {

@@ -29,7 +29,7 @@ async function apiRequest(url, options = {}) {
     //* yoksa sayfa sonsuz döngüde yenilenirdi.
     //* Giriş yapmadan da açılabilen sayfalarda (giriş, kayıt, online bilet, ziyaretçi ekranı)
     //* 401 normaldir: kullanıcı misafirdir. Bu sayfalarda giriş sayfasına yönlendirmiyoruz.
-    const PUBLIC_PAGES = ["login.html", "register.html", "shop.html", "visitor.html"];
+    const PUBLIC_PAGES = ["login.html", "register.html", "shop.html", "visitor.html", "cancel.html"];
     const isLoginRequest = url === "/api/auth/login";
     const currentPage = window.location.pathname.split("/").pop();
     const isOnLoginPage = PUBLIC_PAGES.includes(currentPage);
@@ -176,6 +176,23 @@ const api = {
     //* Online bilet (giriş gerektirmez; müşteri girişliyse bilet hesaba bağlanır)
     getShopSession: (id) => apiRequest(`/api/shop/sessions/${id}`),
     buyTickets: (order) => apiRequest("/api/shop/tickets", jsonBody("POST", order)),
+    getBanks: () => apiRequest("/api/shop/banks"),
+
+    //* Bilet numarası + e-posta ile bilet bulma ve iptal (misafir; giriş gerektirmez)
+    lookupTicket: (code, email) =>
+        apiRequest("/api/shop/tickets/lookup", jsonBody("POST", { code, email })),
+    cancelTicketByCode: (code, email) =>
+        apiRequest("/api/shop/tickets/cancel", jsonBody("POST", { code, email })),
+
+    //* Müşterinin kendi biletini iptal etmesi (Biletlerim)
+    cancelMyTicket: (ticketId) =>
+        apiRequest(`/api/me/tickets/${ticketId}/cancel`, { method: "POST" }),
+
+    //* İadeler (yönetici/görevli). status: "Bekliyor", "Tamamlandı" veya boş (hepsi)
+    getRefunds: (status) => apiRequest(
+        status ? `/api/refunds?status=${encodeURIComponent(status)}` : "/api/refunds"
+    ),
+    completeRefund: (id) => apiRequest(`/api/refunds/${id}/complete`, { method: "POST" }),
 
     //* Müşteri kampanyaları (sadece müşteri hesabı): geçerli kampanyalar ve kupon kodu kontrolü
     //* check: { code, sessionId, seatCount } → { subtotal, discount, total, campaignName, code }

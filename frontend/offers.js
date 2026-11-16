@@ -19,7 +19,7 @@ function describeOffer(campaign) {
         return `Toplamdan ${formatPrice(campaign.value)} indirim`;
     }
 
-    return `${campaign.value} bilet alana 1 bilet hediye`;
+    return `Her ${campaign.value} bilete 1 bilet hediye`;
 }
 
 //* Kodu panoya kopyalar. Tarayıcı izin vermezse kodu seçili hale getirir, müşteri elle kopyalar.
@@ -82,6 +82,11 @@ function createOfferCard(campaign) {
     const endDate = document.createElement("p");
     endDate.className = "offer-end";
     endDate.textContent = `Son gün: ${new Date(campaign.endDate).toLocaleDateString("tr-TR")}`;
+
+    //* Kullanım limiti olan kampanyada kalan hak: "Son 3 kullanım hakkı"
+    if (campaign.remainingUses !== null && campaign.remainingUses !== undefined) {
+        endDate.textContent += ` · Son ${campaign.remainingUses} kullanım hakkı`;
+    }
 
     item.append(codeRow, endDate);
     return item;

@@ -3,8 +3,9 @@
 //* 1) GET /api/auth/me ile oturumu kontrol eder:
 //*      - giriş yoksa (401) → api.js giriş sayfasına yönlendirir
 //*      - görevli/yönetici ise → yönetim ana sayfasına gönderir (bu sayfa müşteri içindir)
-//* 2) GET /api/me/tickets ile müşterinin biletlerini alır ve iki liste çizer:
-//*      yaklaşan biletler (bilet kodlarıyla) ve gittiği filmler.
+//* 2) GET /api/me/tickets ile müşterinin biletlerini alır ve listeleri çizer:
+//*      yaklaşan biletler (bilet kodlarıyla, iptal butonuyla), gittiği filmler ve iadeler.
+//* 3) Seansa 2 saatten fazla varsa bilet POST /api/me/tickets/{id}/cancel ile iptal edilebilir.
 //* =====================================================================
 
 const accountGreeting = document.getElementById("account-greeting");
@@ -70,6 +71,16 @@ function createBookingCard(booking, isPast) {
             seat.appendChild(gift);
         }
 
+        //* Yaklaşan ve iptal süresi geçmemiş biletlerde "İptal" butonu
+        if (!isPast && booking.canCancel) {
+            const cancelButton = document.createElement("button");
+            cancelButton.type = "button";
+            cancelButton.className = "small-button danger";
+            cancelButton.textContent = "İptal";
+            cancelButton.addEventListener("click", () => cancelTicket(ticket, booking, cancelButton));
+            seat.appendChild(cancelButton);
+        }
+
         seats.appendChild(seat);
     }
 
@@ -87,6 +98,16 @@ function createBookingCard(booking, isPast) {
 
     body.appendChild(seats);
 
+    //* İptal bilgisi: son iptal zamanı ya da sürenin geçtiği
+    if (!isPast) {
+        const cancelInfo = document.createElement("p");
+        cancelInfo.className = "booking-cancel-info";
+        cancelInfo.textContent = booking.canCancel
+            ? `Son iptal: ${formatDayHeading(toDateKey(booking.cancelDeadline))}, ${formatTime(booking.cancelDeadline)}`
+            : "Seansa 2 saatten az kaldığı için iptal edilemez.";
+        body.appendChild(cancelInfo);
+    }
+
     if (isPast) {
         const badge = document.createElement("span");
         badge.className = "booking-badge";
@@ -98,10 +119,81 @@ function createBookingCard(booking, isPast) {
     return item;
 }
 
+//* Bileti iptal eder. Kampanyalı alışverişte aynı alışverişin bütün biletleri birlikte iptal olur.
+async function cancelTicket(ticket, booking, button) {
+    const hasCampaign = booking.tickets.some(item => item.campaignName);
+
+    const question = hasCampaign
+        ? `${seatLabel(ticket.seatRow, ticket.seatNumber)} kampanyayla alındığı için aynı alışverişteki ` +
+          "bütün biletler birlikte iptal edilecek. Devam etmek istiyor musunuz?"
+        : `${booking.movieTitle} filmi için ${seatLabel(ticket.seatRow, ticket.seatNumber)} koltuğunu ` +
+          "iptal etmek istiyor musunuz?";
+
+    if (!window.confirm(question)) {
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+        const result = await api.cancelMyTicket(ticket.id);
+        await loadAccount();
+        accountMessage.classList.remove("is-error");
+        accountMessage.textContent = result.message;
+    } catch (error) {
+        accountMessage.classList.add("is-error");
+        accountMessage.textContent = error.message;
+        button.disabled = false;
+    }
+}
+
+//* İade satırı:  Cars · B8, B9          ₺720,00   [Bekliyor]
+//*               Garanti BBVA **** 1123 · 16.11.2026 14:05
+function createRefundItem(refund) {
+    const item = document.createElement("li");
+
+    const info = document.createElement("div");
+
+    const title = document.createElement("strong");
+    title.textContent = `${refund.movieTitle} · ${refund.seats}`;
+
+    const detail = document.createElement("p");
+    detail.className = "muted";
+    detail.textContent =
+        `${refund.bankName ?? ""} **** ${refund.cardLast4 ?? "----"} · ${formatDateTime(refund.cancelledAt)}`;
+
+    info.append(title, detail);
+
+    const amount = document.createElement("strong");
+    amount.textContent = formatPrice(refund.amount);
+
+    const status = document.createElement("span");
+    status.className = refund.status === "Tamamlandı" ? "stock-badge stock-ok" : "stock-badge stock-low";
+    status.textContent = refund.status === "Tamamlandı" ? "İade edildi" : "İade bekliyor";
+
+    item.append(info, amount, status);
+    return item;
+}
+
 function renderList(listId, emptyId, bookings, isPast) {
     const list = document.getElementById(listId);
     list.replaceChildren(...bookings.map(booking => createBookingCard(booking, isPast)));
     document.getElementById(emptyId).hidden = bookings.length > 0;
+}
+
+//* Biletleri, özet kutularını ve iadeleri (yeniden) yükler. İptalden sonra da çağrılır.
+async function loadAccount() {
+    const data = await api.getMyTickets();
+
+    document.getElementById("stat-tickets").textContent = data.ticketCount;
+    document.getElementById("stat-movies").textContent = data.watchedMovieCount;
+    document.getElementById("stat-spent").textContent = formatPrice(data.totalSpent);
+
+    renderList("upcoming-list", "upcoming-empty", data.upcoming, false);
+    renderList("past-list", "past-empty", data.past, true);
+
+    document.getElementById("refund-list").replaceChildren(...data.refunds.map(createRefundItem));
+    document.getElementById("refunds-section").hidden = data.refunds.length === 0;
 }
 
 async function initializeAccountPage() {
@@ -116,15 +208,7 @@ async function initializeAccountPage() {
         accountGreeting.textContent = `Merhaba, ${user.fullName}`;
         accountEmail.textContent = user.username;
 
-        const data = await api.getMyTickets();
-
-        document.getElementById("stat-tickets").textContent = data.ticketCount;
-        document.getElementById("stat-movies").textContent = data.watchedMovieCount;
-        document.getElementById("stat-spent").textContent = formatPrice(data.totalSpent);
-
-        renderList("upcoming-list", "upcoming-empty", data.upcoming, false);
-        renderList("past-list", "past-empty", data.past, true);
-
+        await loadAccount();
         accountContent.hidden = false;
     } catch (error) {
         if (error.status !== 401) {

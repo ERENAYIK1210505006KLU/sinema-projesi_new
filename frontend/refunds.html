@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* İadeler sayfası (yönetici ve görevli): iptal edilen online biletlerin geri ödemeleri.
+* Sistemde sanal POS olmadığı için iade otomatik yapılmaz. Görevli, listedeki kart özetine
+* (banka, kartın son 4 hanesi, kart sahibi) göre iadeyi yapar ve "İade yapıldı" butonuna basar.
+* refunds.js dosyası GET /api/refunds ve POST /api/refunds/{id}/complete adreslerini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinema Yönetimi — İadeler</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="refunds.js" defer></script>
+</head>
+
+<body class="management-page">
+    <main class="dashboard-container">
+        <h1>İadeler</h1>
+
+        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+
+        <section id="refunds-content" hidden>
+            <!--* Filtre: bekleyenler / tamamlananlar / hepsi -->
+            <div class="quick-ranges" role="group" aria-label="İade durumu">
+                <button type="button" class="secondary small-button" data-status="Bekliyor">Bekleyenler</button>
+                <button type="button" class="secondary small-button" data-status="Tamamlandı">Tamamlananlar</button>
+                <button type="button" class="secondary small-button" data-status="">Hepsi</button>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-box">
+                    <span class="stat-label">Bekleyen iade</span>
+                    <strong id="pending-count" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Bekleyen tutar</span>
+                    <strong id="pending-amount" class="stat-value">₺0,00</strong>
+                </div>
+            </div>
+
+            <p id="refunds-message" role="status" aria-live="polite"></p>
+
+            <div class="table-wrapper">
+                <table class="data-table refund-table">
+                    <thead>
+                        <tr>
+                            <th>İptal zamanı</th>
+                            <th>Film / seans</th>
+                            <th>Koltuk</th>
+                            <th>Müşteri</th>
+                            <th>İade edilecek kart</th>
+                            <th>Tutar</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="refund-rows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>

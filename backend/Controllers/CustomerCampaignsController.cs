@@ -39,7 +39,9 @@ public class CustomerCampaignsController : ControllerBase
             .AsNoTracking()
             .Where(campaign => campaign.IsActive
                 && campaign.StartDate <= today
-                && campaign.EndDate >= today)
+                && campaign.EndDate >= today
+                // kullanım hakkı dolan kampanya müşteriye gösterilmez
+                && (campaign.UsageLimit == null || campaign.UsedCount < campaign.UsageLimit))
             .OrderBy(campaign => campaign.EndDate)
             .ThenBy(campaign => campaign.Name)
             .Select(campaign => new CustomerCampaignResponse
@@ -49,7 +51,8 @@ public class CustomerCampaignsController : ControllerBase
                 Code = campaign.Code,
                 Type = campaign.Type,
                 Value = campaign.Value,
-                EndDate = campaign.EndDate
+                EndDate = campaign.EndDate,
+                RemainingUses = campaign.UsageLimit == null ? null : campaign.UsageLimit - campaign.UsedCount
             })
             .ToListAsync();
 

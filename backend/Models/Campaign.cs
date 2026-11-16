@@ -27,6 +27,13 @@ public class Campaign
 
     public DateTime EndDate { get; set; }
 
+    // kampanya kodu en fazla kaç alışverişte kullanılabilir (boş = sınırsız)
+    // örn: 10 → kod 10 kez kullanıldıktan sonra "kullanım hakkı dolmuştur" hatası verir
+    public int? UsageLimit { get; set; }
+
+    // kodun şimdiye kadar kaç alışverişte kullanıldığı (her başarılı satın almada 1 artar)
+    public int UsedCount { get; set; }
+
     // yönetici kampanyayı tarihini beklemeden durdurabilir
     public bool IsActive { get; set; } = true;
 

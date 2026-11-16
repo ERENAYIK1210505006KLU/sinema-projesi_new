@@ -17,4 +17,7 @@ public class CustomerCampaignResponse
 
     // kampanyanın son geçerli günü
     public DateTime EndDate { get; set; }
+
+    // kalan kullanım hakkı (limitsiz kampanyada boş)
+    public int? RemainingUses { get; set; }
 }

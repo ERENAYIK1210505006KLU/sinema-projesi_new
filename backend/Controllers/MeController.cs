@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
 //* GİRİŞ YAPAN MÜŞTERİNİN KENDİ BİLGİLERİ
-//* GET /api/me/tickets → müşterinin yaklaşan biletleri ve gittiği filmler
+//* GET  /api/me/tickets            → müşterinin yaklaşan biletleri, gittiği filmler ve iadeleri
+//* POST /api/me/tickets/5/cancel   → müşterinin kendi biletini iptal etmesi (seansa 2 saatten fazla varsa)
 //*
 //* [Authorize(Roles = Customer)]: sadece müşteri rolü girebilir. Görevli/yönetici 403 alır;
 //* onlar bütün biletleri zaten /api/tickets adresinden görüyor.
@@ -82,6 +84,8 @@ public class MeController : ControllerBase
                     HallName = first.HallName,
                     StartTime = first.StartTime,
                     TotalPrice = group.Sum(row => row.SalePrice),
+                    CanCancel = TicketCancellation.CanCustomerCancel(first.StartTime),
+                    CancelDeadline = TicketCancellation.CancelDeadline(first.StartTime),
                     Tickets = group
                         .OrderBy(row => row.SeatRow)
                         .ThenBy(row => row.SeatNumber)
@@ -106,6 +110,23 @@ public class MeController : ControllerBase
 
         var past = rows.Where(row => row.StartTime <= now).ToList();
 
+        // 4) Müşterinin iadeleri
+        var refunds = await _context.Refunds
+            .AsNoTracking()
+            .Where(refund => refund.CustomerUserId == userId)
+            .OrderByDescending(refund => refund.CancelledAt)
+            .Select(refund => new MyRefundItem
+            {
+                MovieTitle = refund.MovieTitle,
+                Seats = refund.Seats,
+                Amount = refund.Amount,
+                CardLast4 = refund.CardLast4,
+                BankName = refund.BankName,
+                Status = refund.Status,
+                CancelledAt = refund.CancelledAt
+            })
+            .ToListAsync();
+
         return Ok(new MyTicketsResponse
         {
             TicketCount = rows.Count,
@@ -118,7 +139,67 @@ public class MeController : ControllerBase
             Past = bookings
                 .Where(booking => booking.StartTime <= now)
                 .OrderByDescending(booking => booking.StartTime)
-                .ToList()
+                .ToList(),
+            Refunds = refunds
+        });
+    }
+
+    // Müşterinin kendi biletini iptal etmesi.
+    // Kurallar:
+    //   - Bilet bu müşteriye ait olmalı (numara adresten gelir ama sahibi oturumdan kontrol edilir).
+    //   - Seansa en az 2 saat olmalı.
+    //   - Kampanyalı alışverişte aynı alışverişin bütün biletleri birlikte iptal olur (bkz. TicketCancellation).
+    //   - Biletler silinir, ödenen tutar için "Bekliyor" durumunda iade kaydı açılır.
+    [HttpPost("tickets/{id:int}/cancel")]
+    public async Task<IActionResult> CancelMyTicket(int id)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var ticket = await _context.Tickets
+            .FirstOrDefaultAsync(ticket => ticket.Id == id && ticket.CustomerUserId == userId);
+
+        // Başkasının biletiyse de "bulunamadı" diyoruz (başkasının bileti var mı bilgisini vermeyelim).
+        if (ticket is null)
+        {
+            return NotFound(new ErrorResponse { Message = "Bilet bulunamadı." });
+        }
+
+        var info = await (
+            from session in _context.Sessions
+            join movie in _context.Movies on session.MovieId equals movie.Id
+            where session.Id == ticket.SessionId
+            select new { movie.Title, session.StartTime })
+            .FirstAsync();
+
+        if (!TicketCancellation.CanCustomerCancel(info.StartTime))
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Message = $"Seansa {TicketCancellation.CancelLimitHours} saatten az kaldığı için bu bilet iptal edilemez."
+            });
+        }
+
+        var tickets = await TicketCancellation.GetTicketsToCancelAsync(_context, ticket);
+        var refund = TicketCancellation.CreateRefund(tickets, info.Title, info.StartTime, "Müşteri");
+
+        _context.Tickets.RemoveRange(tickets);
+
+        if (refund is not null)
+        {
+            _context.Refunds.Add(refund);
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            CancelledCount = tickets.Count,
+            Seats = tickets.Select(t => $"{t.SeatRow}{t.SeatNumber}"),
+            RefundAmount = refund?.Amount ?? 0,
+            Message = TicketCancellation.RefundMessage(refund)
         });
     }
 }

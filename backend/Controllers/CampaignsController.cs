@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
@@ -137,6 +138,7 @@ public class CampaignsController : ControllerBase
         campaign.StartDate = request.StartDate!.Value.Date;
         campaign.EndDate = request.EndDate!.Value.Date;
         campaign.IsActive = request.IsActive;
+        campaign.UsageLimit = request.UsageLimit;
     }
 
     // POST ve PUT'un ortak iş kuralları. Sorun yoksa null, varsa hata mesajı döner.
@@ -204,6 +206,11 @@ public class CampaignsController : ControllerBase
             return "Sona erdi";
         }
 
+        if (CampaignPricing.IsUsedUp(campaign))
+        {
+            return "Tükendi";
+        }
+
         return "Aktif";
     }
 
@@ -220,6 +227,8 @@ public class CampaignsController : ControllerBase
             StartDate = campaign.StartDate,
             EndDate = campaign.EndDate,
             IsActive = campaign.IsActive,
+            UsageLimit = campaign.UsageLimit,
+            UsedCount = campaign.UsedCount,
             Status = GetStatus(campaign),
             CreatedAt = campaign.CreatedAt
         };

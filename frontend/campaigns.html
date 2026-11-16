@@ -78,6 +78,13 @@
                         <textarea id="campaign-description" rows="2" maxlength="300"></textarea>
                     </div>
 
+                    <div class="form-group">
+                        <label for="campaign-limit">Kullanım limiti <span class="muted">(boş = sınırsız)</span></label>
+                        <input type="number" id="campaign-limit" min="1" max="100000" step="1" placeholder="Örn. 10">
+                    </div>
+
+                    <p class="form-hint">Örn. 10 yazılırsa kod 10 alışverişte kullanıldıktan sonra kampanya biter.</p>
+
                     <label class="checkbox-label">
                         <input type="checkbox" id="campaign-active" checked>
                         Kampanya aktif

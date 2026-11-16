@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<!--
+* Bilet iptal sayfası (giriş GEREKTİRMEZ). Misafir olarak bilet alan kişi
+* bilet numarası ve bileti alırken yazdığı e-posta ile biletini bulup iptal eder.
+* Akış: Bilet numarası + e-posta → Bileti bul → bilgileri ve iade tutarını gör → İptal et
+* Seansa 2 saatten az kaldıysa iptal butonu çıkmaz.
+* cancel.js; POST /api/shop/tickets/lookup ve POST /api/shop/tickets/cancel adreslerini kullanır.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinema Gişesi — Bilet İptal</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="api.js" defer></script>
+    <script src="format.js" defer></script>
+    <script src="cancel.js" defer></script>
+</head>
+
+<body class="shop-page">
+    <header class="shop-header">
+        <a class="shop-brand" href="shop.html">Sinema Gişesi</a>
+        <nav class="shop-nav" aria-label="Menü">
+            <a href="shop.html">Bilet al</a>
+            <a href="login.html">Giriş yap</a>
+        </nav>
+    </header>
+
+    <main class="shop-main cancel-main">
+        <h1>Bilet iptal</h1>
+        <p class="muted">
+            Bilet numaranızı ve bileti alırken yazdığınız e-posta adresini girin.
+            Biletler seansa 2 saat kalana kadar iptal edilebilir.
+            Hesabınızla aldığınız biletleri <a href="account.html">Hesabım</a> sayfasından da iptal edebilirsiniz.
+        </p>
+
+        <!--* 1) Bileti bul -->
+        <form id="lookup-form" class="panel cancel-panel">
+            <div class="form-group">
+                <label for="ticket-code">Bilet numarası</label>
+                <input type="text" id="ticket-code" maxlength="20" placeholder="SNM-7K3P9Q" autocomplete="off" required>
+            </div>
+
+            <div class="form-group">
+                <label for="ticket-email">E-posta</label>
+                <input type="email" id="ticket-email" maxlength="100" autocomplete="email" required>
+            </div>
+
+            <button type="submit" id="lookup-button">Bileti bul</button>
+            <p id="lookup-message" class="shop-message is-error" role="status" aria-live="polite"></p>
+        </form>
+
+        <!--* 2) Bilet bilgileri ve iptal onayı -->
+        <section id="ticket-details" class="panel cancel-panel" hidden>
+            <h2 id="detail-movie"></h2>
+            <p id="detail-session" class="muted"></p>
+
+            <ul id="detail-tickets" class="shop-codes"></ul>
+
+            <p id="detail-campaign" class="shop-hint" hidden></p>
+
+            <p class="shop-total"><span>İade edilecek tutar</span> <strong id="detail-refund"></strong></p>
+            <p id="detail-card" class="muted"></p>
+
+            <p id="detail-warning" class="shop-message is-error"></p>
+
+            <button type="button" id="cancel-button" class="danger">Bileti iptal et</button>
+        </section>
+
+        <!--* 3) Sonuç -->
+        <section id="cancel-done" class="panel cancel-panel" hidden>
+            <p class="shop-done-badge">✓ İptal tamamlandı</p>
+            <p id="done-seats"></p>
+            <p id="done-message"></p>
+            <p class="shop-hint">İade durumunuzla ilgili sorularınız için sinemamızın gişesine başvurabilirsiniz.</p>
+            <a class="button-link" href="shop.html">Bilet al sayfasına dön</a>
+        </section>
+    </main>
+</body>
+</html>

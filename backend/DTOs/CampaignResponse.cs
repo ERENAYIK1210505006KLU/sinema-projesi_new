@@ -22,7 +22,12 @@ public class CampaignResponse
 
     public bool IsActive { get; set; }
 
-    // "Aktif", "Başlamadı", "Sona erdi" veya "Durduruldu"
+    // kullanım limiti (boşsa sınırsız) ve şimdiye kadarki kullanım sayısı
+    public int? UsageLimit { get; set; }
+
+    public int UsedCount { get; set; }
+
+    // "Aktif", "Başlamadı", "Sona erdi", "Tükendi" veya "Durduruldu"
     public string Status { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }

@@ -154,6 +154,15 @@
                                 <input type="text" id="card-name" maxlength="50" autocomplete="off">
                             </div>
 
+                            <!--* Banka: iade yapılırken paranın hangi bankanın kartına döneceği bulunur.
+                                Liste backend'den (GET /api/shop/banks) gelir. -->
+                            <div class="form-group">
+                                <label for="card-bank">Banka</label>
+                                <select id="card-bank">
+                                    <option value="">Seçiniz</option>
+                                </select>
+                            </div>
+
                             <div class="form-group">
                                 <label for="card-number">Kart numarası</label>
                                 <input type="text" id="card-number" inputmode="numeric" maxlength="19"
@@ -174,7 +183,10 @@
                                 </div>
                             </div>
 
-                            <p class="payment-note">Deneme ödemesidir: kart bilgileri kaydedilmez ve karttan ödeme alınmaz.</p>
+                            <p class="payment-note">
+                                Deneme ödemesidir, karttan ödeme alınmaz. Kart numarasının tamamı, son kullanma tarihi ve CVV
+                                kaydedilmez; iade yapılabilmesi için sadece kartın son 4 hanesi, kart sahibi ve banka adı saklanır.
+                            </p>
                         </fieldset>
 
                         <button type="submit" id="buy-button" disabled>Ödemeyi yap ve bileti al</button>
@@ -196,6 +208,17 @@
                 <ul id="done-tickets" class="shop-codes"></ul>
 
                 <p class="shop-hint">Girişte bilet kodunuzu gişe görevlisine göstermeniz yeterlidir.</p>
+
+                <!--* İptal bilgisi: misafir bilet numarasıyla, müşteri Hesabım sayfasından iptal eder -->
+                <div id="done-guest-note" class="guest-note" hidden>
+                    <strong>Lütfen bilet numaralarınızı kaydedin.</strong>
+                    Biletinizi iptal etmek için bilet numaranız ve e-posta adresiniz gerekecek.
+                    Seansa 2 saat kalana kadar <a href="cancel.html">Bilet iptal</a> sayfasından iptal edebilirsiniz.
+                </div>
+
+                <p id="done-customer-note" class="shop-hint" hidden>
+                    Biletlerinizi seansa 2 saat kalana kadar Hesabım sayfasından iptal edebilirsiniz.
+                </p>
 
                 <div class="shop-done-actions">
                     <button type="button" id="buy-again">Başka bilet al</button>

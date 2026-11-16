@@ -16,6 +16,28 @@ public class MyTicketsResponse
     public List<MyBookingItem> Upcoming { get; set; } = new();
 
     public List<MyBookingItem> Past { get; set; } = new();
+
+    // müşterinin iptal ettiği biletlerin iadeleri (en yenisi en üstte)
+    public List<MyRefundItem> Refunds { get; set; } = new();
+}
+
+// Bir iade kaydı: hangi film, hangi koltuklar, ne kadar, hangi karta, durumu ne
+public class MyRefundItem
+{
+    public string MovieTitle { get; set; } = string.Empty;
+
+    public string Seats { get; set; } = string.Empty;
+
+    public decimal Amount { get; set; }
+
+    public string? CardLast4 { get; set; }
+
+    public string? BankName { get; set; }
+
+    // "Bekliyor" veya "Tamamlandı"
+    public string Status { get; set; } = string.Empty;
+
+    public DateTime CancelledAt { get; set; }
 }
 
 // Bir seans için alınan biletler
@@ -34,6 +56,12 @@ public class MyBookingItem
     public DateTime StartTime { get; set; }
 
     public decimal TotalPrice { get; set; }
+
+    // seansa 2 saatten fazla varsa biletler iptal edilebilir
+    public bool CanCancel { get; set; }
+
+    // iptal için son an (seanstan 2 saat önce)
+    public DateTime CancelDeadline { get; set; }
 
     public List<MyTicketItem> Tickets { get; set; } = new();
 }

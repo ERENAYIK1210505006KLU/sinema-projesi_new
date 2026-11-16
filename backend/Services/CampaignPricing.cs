@@ -19,6 +19,14 @@ public static class CampaignPricing
         return campaign.IsActive && today >= campaign.StartDate && today <= campaign.EndDate;
     }
 
+    // Kampanyanın kullanım hakkı bitti mi? (UsageLimit boşsa sınırsızdır)
+    public static bool IsUsedUp(Campaign campaign) =>
+        campaign.UsageLimit is not null && campaign.UsedCount >= campaign.UsageLimit;
+
+    // Kalan kullanım hakkı (sınırsızsa null)
+    public static int? RemainingUses(Campaign campaign) =>
+        campaign.UsageLimit is null ? null : Math.Max(0, campaign.UsageLimit.Value - campaign.UsedCount);
+
     // Kampanya bu alışverişte kullanılabilir mi? Sorun yoksa null, varsa Türkçe hata mesajı döner.
     public static string? Validate(Campaign? campaign, int ticketCount)
     {
@@ -42,6 +50,12 @@ public static class CampaignPricing
             return "Bu kampanyanın süresi dolmuş.";
         }
 
+        // Kullanım limiti: limit konmuşsa ve kullanım sayısı limite ulaştıysa kod artık geçmez.
+        if (IsUsedUp(campaign))
+        {
+            return "Bu kampanya kodunun kullanım hakkı dolmuştur.";
+        }
+
         if (campaign.Type == CampaignTypes.GiftTicket && ticketCount < campaign.Value)
         {
             return $"Bu kampanyadan yararlanmak için en az {campaign.Value:0} bilet seçmelisiniz.";
@@ -53,7 +67,8 @@ public static class CampaignPricing
     // Her biletin kampanyalı fiyatını hesaplar. Listedeki sıra koltukların sırasıyla aynıdır.
     //   Percent    → her biletin fiyatından %Value düşülür
     //   Amount     → toplamdan Value TL düşülür (toplam 0'ın altına inmez), indirim biletlere dağıtılır
-    //   GiftTicket → bilet sayısı Value'ya ulaştıysa son bilet hediye (fiyatı 0)
+    //   GiftTicket → her Value bilete 1 bilet hediye (fiyatı 0).
+    //                Örn. Value = 2: 2 bilete 1, 4 bilete 2, 6 bilete 3 hediye.
     public static List<decimal> CalculatePrices(Campaign campaign, decimal ticketPrice, int ticketCount)
     {
         var prices = Enumerable.Repeat(ticketPrice, ticketCount).ToList();
@@ -85,9 +100,16 @@ public static class CampaignPricing
                 prices[i] = ticketPrice - ticketDiscount;
             }
         }
-        else if (campaign.Type == CampaignTypes.GiftTicket && ticketCount >= campaign.Value)
+        else if (campaign.Type == CampaignTypes.GiftTicket)
         {
-            prices[^1] = 0;   // ^1 = listenin son elemanı
+            // Kaç bilet hediye? Tam sayı bölmesi: 5 bilet / 2 = 2 hediye (artan 1 bilet ücretli kalır)
+            var giftCount = ticketCount / (int)campaign.Value;
+
+            // Hediyeleri listenin sonundaki biletlere veriyoruz.
+            for (var i = 0; i < giftCount; i++)
+            {
+                prices[prices.Count - 1 - i] = 0;
+            }
         }
 
         return prices;

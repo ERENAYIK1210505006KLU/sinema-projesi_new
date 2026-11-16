@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
@@ -284,6 +285,27 @@ public async Task<IActionResult> GetTickets(
 {
     Message = "Bilet bulunamadı."
 });
+    }
+
+    // Online alınmış ücretli bir bileti görevli iptal ederse müşterinin parası geri ödenmeli:
+    // bu durumda da iade kaydı açılır. (Gişe biletinin parası kasadan elden iade edilir, kayıt açılmaz.)
+    // Görevli iptalinde 2 saat kuralı yoktur ve sadece seçilen bilet iptal edilir.
+    if (ticket.SalesChannel == TicketChannels.Online)
+    {
+        var info = await (
+            from session in _context.Sessions
+            join movie in _context.Movies on session.MovieId equals movie.Id
+            where session.Id == ticket.SessionId
+            select new { movie.Title, session.StartTime })
+            .FirstAsync();
+
+        var refund = TicketCancellation.CreateRefund(
+            new List<Ticket> { ticket }, info.Title, info.StartTime, "Görevli");
+
+        if (refund is not null)
+        {
+            _context.Refunds.Add(refund);
+        }
     }
 
     _context.Tickets.Remove(ticket);

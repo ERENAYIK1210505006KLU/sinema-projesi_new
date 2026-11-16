@@ -12,6 +12,7 @@ const menuPages = [
     { file: "ticket.html", title: "Bilet satışı" },
     { file: "products.html", title: "Ürünler" },
     { file: "tickets.html", title: "Satılan biletler" },
+    { file: "refunds.html", title: "İadeler" },
     { file: "report.html", title: "Rapor" },
     { file: "accounting.html", title: "Muhasebe" },
     //* adminOnly: sadece yönetici (Admin) görür; görevliye (Staff) gösterilmez.

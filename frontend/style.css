@@ -2904,3 +2904,100 @@ body.shop-page {
     color: var(--muted);
     font-size: 13px;
 }
+
+/* =====================================================================
+   BİLET İPTAL VE İADELER
+   ===================================================================== */
+
+/* Misafire satın alma sonrası "bilet numaranızı kaydedin" uyarısı */
+.guest-note {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #f0d9a8;
+    border-left: 4px solid var(--gold);
+    border-radius: var(--radius-sm);
+    background: #fdf6e6;
+    font-size: 14px;
+    text-align: left;
+}
+
+.guest-note strong {
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* Bilet iptal sayfası (cancel.html) */
+.cancel-main {
+    max-width: 560px;
+}
+
+.cancel-panel {
+    margin-top: 20px;
+}
+
+.cancel-panel h2 {
+    margin-bottom: 4px;
+}
+
+/* Biletlerim: koltuk yanındaki küçük "İptal" butonu ve son iptal zamanı */
+.booking-seats li .small-button {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+.booking-cancel-info {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Biletlerim: İadelerim listesi */
+.refund-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.refund-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.refund-list p {
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+
+/* İadeler tablosu: hücrelerdeki alt satırlar (\n) alt alta görünsün */
+.refund-table td {
+    white-space: pre-line;
+    font-size: 14px;
+}
+
+.refund-table td:first-child {
+    font-weight: 400;
+}
+
+.refund-amount {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Seçili filtre butonu */
+.quick-ranges button[aria-pressed="true"] {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #ffffff;
+}
+
+#refunds-content .quick-ranges {
+    margin: 0 0 16px;
+}

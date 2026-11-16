@@ -34,4 +34,8 @@ public class CampaignRequest
     public DateTime? EndDate { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    // isteğe bağlı kullanım limiti: boş bırakılırsa kod sınırsız kullanılabilir
+    [Range(1, 100000, ErrorMessage = "Kullanım limiti 1 ile 100.000 arasında olmalıdır.")]
+    public int? UsageLimit { get; set; }
 }

@@ -49,6 +49,7 @@ const cardName = document.getElementById("card-name");
 const cardNumber = document.getElementById("card-number");
 const cardExpiry = document.getElementById("card-expiry");
 const cardCvv = document.getElementById("card-cvv");
+const cardBank = document.getElementById("card-bank");
 
 //* Sayfanın durumu
 let currentUser = null;        //* giriş yapan kullanıcı (yoksa null = misafir)
@@ -83,6 +84,8 @@ function renderNav() {
         //* Görevli/yönetici bu sayfayı açarsa yönetim paneline dönüş bağlantısı
         addLink("Yönetim paneli", "index.html");
     } else {
+        //* Misafir bileti, bilet numarası ve e-postasıyla bu sayfadan iptal eder.
+        addLink("Bilet iptal", "cancel.html");
         addLink("Giriş yap", "login.html");
         addLink("Kayıt ol", "register.html");
     }
@@ -522,6 +525,10 @@ function checkCardFields() {
         return "Kart üzerindeki ismi giriniz.";
     }
 
+    if (!cardBank.value) {
+        return "Kartınızın bankasını seçiniz.";
+    }
+
     if (cardNumber.value.replace(/\D/g, "").length !== 16) {
         return "Kart numarası 16 haneli olmalıdır.";
     }
@@ -580,7 +587,11 @@ buyForm.addEventListener("submit", async (event) => {
             customerEmail: isCustomer() ? null : guestEmail.value.trim(),
             customerPhone: buyerPhone.value.trim() || null,
             //* Sadece geçerli olduğu görülen kod gönderilir; indirimi backend yeniden hesaplar.
-            campaignCode: campaignResult ? campaignResult.code : null
+            campaignCode: campaignResult ? campaignResult.code : null,
+            //* Kartın TAMAMI gönderilmez: sadece son 4 hane, kart sahibi ve banka (iade için)
+            cardLast4: cardNumber.value.replace(/\D/g, "").slice(-4),
+            cardHolderName: cardName.value.trim(),
+            bankName: cardBank.value
         });
 
         showDone(order);
@@ -640,6 +651,8 @@ function showDone(order) {
     }
 
     document.getElementById("done-account-link").hidden = order.isGuest;
+    document.getElementById("done-guest-note").hidden = !order.isGuest;
+    document.getElementById("done-customer-note").hidden = order.isGuest;
     buyForm.reset();
     clearCampaign();
     updateCardPreview();
@@ -656,6 +669,22 @@ document.getElementById("buy-again").addEventListener("click", () => {
     loadPrograms();
 });
 
+//* Banka seçim kutusunu GET /api/shop/banks listesiyle doldurur.
+async function loadBanks() {
+    try {
+        const banks = await api.getBanks();
+
+        for (const bank of banks) {
+            const option = document.createElement("option");
+            option.value = bank;
+            option.textContent = bank;
+            cardBank.appendChild(option);
+        }
+    } catch (error) {
+        buyMessage.textContent = error.message;
+    }
+}
+
 // ---------------------------------------------------------------------
 // SAYFA AÇILIŞI
 // ---------------------------------------------------------------------
@@ -669,6 +698,7 @@ async function initializeShop() {
     renderNav();
     renderBuyerFields();
     renderDays();
+    loadBanks();
     await loadPrograms();
 }
 

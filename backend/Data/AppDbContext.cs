@@ -34,6 +34,9 @@ public class AppDbContext : DbContext
     // Kampanyalar (indirimli bilet / hediye bilet)
     public DbSet<Campaign> Campaigns => Set<Campaign>();
 
+    // İadeler (iptal edilen online biletlerin geri ödemeleri)
+    public DbSet<Refund> Refunds => Set<Refund>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     base.OnModelCreating(modelBuilder);
@@ -153,6 +156,10 @@ public class AppDbContext : DbContext
     modelBuilder.Entity<Campaign>()
         .HasIndex(campaign => campaign.Code)
         .IsUnique();
+
+    // İadeler ekranı "Bekliyor" olanları sık listeleyeceği için duruma indeks.
+    modelBuilder.Entity<Refund>()
+        .HasIndex(refund => refund.Status);
 }
 
 }
