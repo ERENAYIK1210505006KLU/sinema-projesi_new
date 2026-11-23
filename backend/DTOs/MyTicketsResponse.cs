@@ -92,4 +92,8 @@ public class MyTicketItem
 
     // hediye bilet mi? (hediye bilet kampanyasında ücretsiz verilen bilet)
     public bool IsGift { get; set; }
+
+    // bu bilet şu an iptal edilebilir mi? Hediye bilet kampanyasında biletler sırayla
+    // (önce hediye, sonra ücretli) iptal edildiği için sadece sıradaki bilette true olur.
+    public bool CanCancelThis { get; set; }
 }

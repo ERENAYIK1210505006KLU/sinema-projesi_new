@@ -221,6 +221,7 @@ async function openSession(sessionId) {
     showStep("seats");
     sessionHead.replaceChildren();
     seatsContainer.replaceChildren();
+    seatsMessage.classList.remove("is-error");
     seatsMessage.textContent = "Koltuklar yükleniyor...";
     updateSummary();
     checkCampaign();   //* seans değişti, koltuk yok: eski indirim silinir (yazılan kod kalır)
@@ -259,6 +260,13 @@ function renderSessionHead() {
 //* ilk sütun sıra harfleri, üstte koltuk numaraları, en altta perde.
 function renderSeatMap() {
     const seats = currentSession.seats;
+
+    //* Kural notu: VIP cümlesi sadece bu salonda VIP koltuk varsa görünür
+    //* (3 sıra veya daha az sıralı küçük salonlarda VIP sıra yoktur).
+    const hasVip = seats.some(seat => seat.isVip);
+    document.getElementById("seat-rules").textContent =
+        (hasVip ? "En arkadaki 2 sıra (A ve B) VIP’tir; VIP koltuklar sadece gişeden yüz yüze satılır. " : "") +
+        "Birden fazla bilet alırken koltuklar aynı sırada ve yan yana olmalıdır.";
     const rowLetters = [...new Set(seats.map(seat => seat.seatRow))].sort();
     const seatsPerRow = Math.max(...seats.map(seat => seat.seatNumber));
 
@@ -309,17 +317,39 @@ function createSeatButton(seat) {
         return button;
     }
 
+    //* VIP koltuk (en arka 2 sıra): online satılmaz. Buton tıklanabilir kalıyor ki
+    //* müşteri tıklayınca neden alamadığını görsün.
+    if (seat.isVip) {
+        button.classList.add("vip");
+        button.setAttribute("aria-label", `${label} — VIP, sadece gişeden satılır`);
+        button.addEventListener("click", () => {
+            showSeatWarning("Bu koltuklar VIP’tir. VIP koltuklar için sadece gişeden yüz yüze bilet satışı yapılmaktadır.");
+        });
+        return button;
+    }
+
     button.setAttribute("aria-pressed", "false");
 
-    //* Tıklanınca seç / seçimi kaldır. 6'dan fazla seçilemez.
+    //* Tıklanınca seç / seçimi kaldır. 6'dan fazla seçilemez, koltuklar yan yana olmalı.
     button.addEventListener("click", () => {
         const index = selectedSeats.findIndex(selected =>
             selected.seatRow === seat.seatRow && selected.seatNumber === seat.seatNumber);
 
         if (index >= 0) {
+            //* Ortadaki koltuk kaldırılırsa seçim ikiye bölünür (C4 _ C6); sadece kenardakiler kaldırılabilir.
+            if (!isAtEdgeOfSelection(seat)) {
+                showSeatWarning("Ortadaki koltuğu kaldıramazsınız. Önce kenardaki koltukları kaldırın.");
+                return;
+            }
+
             selectedSeats.splice(index, 1);
         } else if (selectedSeats.length >= MAX_SEATS) {
-            seatsMessage.textContent = `Bir seferde en fazla ${MAX_SEATS} koltuk seçebilirsiniz.`;
+            showSeatWarning(`Bir seferde en fazla ${MAX_SEATS} koltuk seçebilirsiniz.`);
+            return;
+        } else if (!isNextToSelection(seat)) {
+            showSeatWarning(
+                "Birden fazla bilet alırken koltuklar aynı sırada ve yan yana olmalıdır. " +
+                "Seçtiğiniz koltukların hemen yanındaki koltuğu seçebilir ya da seçimi kaldırıp baştan seçebilirsiniz.");
             return;
         } else {
             selectedSeats.push({ seatRow: seat.seatRow, seatNumber: seat.seatNumber });
@@ -328,6 +358,7 @@ function createSeatButton(seat) {
         const isSelected = index < 0;
         button.classList.toggle("selected", isSelected);
         button.setAttribute("aria-pressed", String(isSelected));
+        seatsMessage.classList.remove("is-error");
         seatsMessage.textContent = `En fazla ${MAX_SEATS} koltuk seçebilirsiniz.`;
         updateSummary();
         //* Koltuk sayısı değişti: indirim de değişir (ör. hediye bilet için bilet sayısı yetmeyebilir)
@@ -335,6 +366,43 @@ function createSeatButton(seat) {
     });
 
     return button;
+}
+
+// ---------------------------------------------------------------------
+// KOLTUK KURALLARI (backend de aynı kuralları kontrol eder: SeatRules)
+// ---------------------------------------------------------------------
+
+//* Seçili koltukların numaraları (küçükten büyüğe)
+function selectedNumbers() {
+    return selectedSeats.map(selected => selected.seatNumber).sort((a, b) => a - b);
+}
+
+//* Yeni koltuk seçime eklenebilir mi? Seçim boşsa her koltuk olur; değilse
+//* aynı sırada ve seçili bloğun hemen solunda ya da sağında olmalı.
+//* Örn. C4-C5 seçiliyse sadece C3 veya C6 eklenebilir.
+function isNextToSelection(seat) {
+    if (selectedSeats.length === 0) {
+        return true;
+    }
+
+    if (selectedSeats[0].seatRow !== seat.seatRow) {
+        return false;
+    }
+
+    const numbers = selectedNumbers();
+    return seat.seatNumber === numbers[0] - 1 || seat.seatNumber === numbers[numbers.length - 1] + 1;
+}
+
+//* Seçili koltuk bloğun en solunda veya en sağında mı? (sadece kenardakiler kaldırılabilir)
+function isAtEdgeOfSelection(seat) {
+    const numbers = selectedNumbers();
+    return seat.seatNumber === numbers[0] || seat.seatNumber === numbers[numbers.length - 1];
+}
+
+//* Koltuk haritasının altındaki uyarıyı kırmızı gösterir.
+function showSeatWarning(text) {
+    seatsMessage.textContent = text;
+    seatsMessage.classList.add("is-error");
 }
 
 //* Sepet: seçilen koltuklar, adet × fiyat ve toplam

@@ -83,7 +83,8 @@ public class ShopController : ControllerBase
                 {
                     SeatRow = rowLetter,
                     SeatNumber = number,
-                    IsSold = soldSeats.Contains((rowLetter, number))
+                    IsSold = soldSeats.Contains((rowLetter, number)),
+                    IsVip = SeatRules.IsVipRow(row, session.RowCount)
                 });
             }
         }
@@ -154,6 +155,24 @@ public class ShopController : ControllerBase
         if (seats.Any(seat => seat.Row[0] - 'A' >= hall.RowCount || seat.Number > hall.SeatsPerRow))
         {
             return BadRequest(new ErrorResponse { Message = "Seçilen koltuklardan biri bu salonda bulunmuyor." });
+        }
+
+        // VIP koltuklar (en arka 2 sıra) online satılmaz
+        if (seats.Any(seat => SeatRules.IsVipRow(seat.Row, hall.RowCount)))
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Message = "Seçilen koltuklardan biri VIP koltuk. VIP koltuklar sadece gişeden yüz yüze satılır."
+            });
+        }
+
+        // Birden fazla koltuk alınıyorsa aynı sırada ve yan yana olmalı
+        if (!SeatRules.AreAdjacent(seats))
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Message = "Birden fazla bilet alırken koltuklar aynı sırada ve yan yana olmalıdır."
+            });
         }
 
         // Bu seansın dolu koltukları
@@ -439,6 +458,11 @@ public class ShopController : ControllerBase
             ticket.CardLast4,
             ticket.BankName,
             RefundMethod = TicketCancellation.ResolveRefundMethod(ticket, null),
+            // hediye kampanyasında iptal sırası yüzünden girilen bilet yerine başka bilet iptal edilebilir
+            CancelNote = tickets.Count == 1 && tickets[0].Id != ticket.Id
+                ? "Bu bilet hediye bilet kampanyasıyla alındı. Bu kampanyada biletler sırayla iptal edilir " +
+                  "(önce hediye bilet, sonra ücretli bilet), bu yüzden aşağıdaki bilet iptal edilecek."
+                : null,
             CanCancel = canCancel,
             CancelDeadline = TicketCancellation.CancelDeadline(info.StartTime),
             Message = canCancel

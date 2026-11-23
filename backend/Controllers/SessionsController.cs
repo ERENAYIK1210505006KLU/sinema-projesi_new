@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
@@ -267,7 +268,9 @@ public async Task<IActionResult> GetSeats(int id)
             {
                 SeatRow = rowLetter,
                 SeatNumber = number,
-                IsSold = soldSeats.Contains((rowLetter, number))
+                IsSold = soldSeats.Contains((rowLetter, number)),
+                // VIP koltuklar gişede satılabilir; ekranda ayrıca gösterilsin diye işaretliyoruz
+                IsVip = SeatRules.IsVipRow(row, hall.RowCount)
             });
         }
     }

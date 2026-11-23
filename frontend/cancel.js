@@ -2,7 +2,7 @@
 //* cancel.js — Bilet numarasıyla iptal (misafir)
 //* 1) Bilet numarası + e-posta → POST /api/shop/tickets/lookup → bilet bilgileri, iade tutarı
 //* 2) "Bileti iptal et" → onay → POST /api/shop/tickets/cancel → iade mesajı
-//* Kampanyalı alışverişte aynı alışverişin bütün biletleri birlikte iptal olur (backend kuralı).
+//* Biletler tek tek iptal edilir; hediye kampanyasında sıra: önce hediye, sonra ücretli bilet (backend kuralı).
 //* =====================================================================
 
 const lookupForm = document.getElementById("lookup-form");
@@ -64,14 +64,11 @@ function showDetails(ticket) {
         list.appendChild(row);
     }
 
-    //* Kampanyalı alışverişte bütün biletlerin birlikte iptal olacağını açıkça söylüyoruz.
+    //* Hediye bilet kampanyasında iptal sırası yüzünden girilen bilet yerine sıradaki bilet iptal edilebilir;
+    //* bu durumda backend bir açıklama (cancelNote) gönderir.
     const campaign = document.getElementById("detail-campaign");
-    campaign.hidden = !ticket.campaignName;
-
-    if (ticket.campaignName) {
-        campaign.textContent =
-            `Bu biletler "${ticket.campaignName}" kampanyasıyla birlikte alındığı için hepsi birlikte iptal edilir.`;
-    }
+    campaign.hidden = !ticket.cancelNote;
+    campaign.textContent = ticket.cancelNote ?? "";
 
     document.getElementById("detail-refund").textContent = formatPrice(ticket.refundAmount);
     document.getElementById("detail-card").textContent = ticket.refundMethod === "Wallet"

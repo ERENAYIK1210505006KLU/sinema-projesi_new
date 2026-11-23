@@ -963,6 +963,7 @@ body.management-page {
 .legend-box.free { background: var(--seat-free); }
 .legend-box.sold { background: var(--seat-sold); }
 .legend-box.selected { background: var(--seat-selected); }
+.legend-box.vip { background: var(--gold); }
 
 /* Koltuk haritası: karanlık salon, koltuklar ve ışık saçan perde.
    Sayfanın en dikkat çeken yeri bilerek burası. */
@@ -1012,6 +1013,22 @@ body.management-page {
 .seat-button.sold:hover {
     background: var(--seat-sold);
     opacity: 0.85;
+    transform: none;
+    cursor: not-allowed;
+}
+
+/* VIP koltuk (en arka 2 sıra): altın sarısı. Online satılmaz, gişede satılır. */
+.seat-button.vip {
+    background: var(--gold);
+    color: var(--ink);
+}
+
+.seat-button.vip:hover {
+    background: #d9a43c;
+}
+
+.shop-page .seat-button.vip:hover {
+    background: var(--gold);
     transform: none;
     cursor: not-allowed;
 }
@@ -3093,4 +3110,15 @@ body.shop-page {
     justify-content: flex-end;
     gap: 8px;
     margin-top: 16px;
+}
+
+/* Koltuk haritası altındaki kurallar notu (VIP ve yan yana koltuk) */
+.seat-rules {
+    margin: 8px 0 12px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#seats-message.is-error {
+    color: var(--danger);
 }

@@ -13,11 +13,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sinema Gişesi — Bilet Al</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261123">
 
     <script src="api.js" defer></script>
     <script src="format.js" defer></script>
-    <script src="shop.js" defer></script>
+    <script src="shop.js?v=20261123b" defer></script>
 </head>
 
 <body class="shop-page">
@@ -52,7 +52,14 @@
                         <li><span class="legend-box free"></span> Boş</li>
                         <li><span class="legend-box sold"></span> Dolu</li>
                         <li><span class="legend-box selected"></span> Seçili</li>
+                        <li><span class="legend-box vip"></span> VIP (sadece gişede)</li>
                     </ul>
+
+                    <!--* Koltuk kuralları: VIP sıralar online satılmaz, çoklu biletlerde koltuklar yan yana olmalı -->
+                    <p id="seat-rules" class="seat-rules">
+                        En arkadaki 2 sıra (A ve B) VIP’tir; VIP koltuklar sadece gişeden yüz yüze satılır.
+                        Birden fazla bilet alırken koltuklar aynı sırada ve yan yana olmalıdır.
+                    </p>
 
                     <div id="seats-container" class="seat-map"></div>
                     <p id="seats-message" class="shop-message" role="status" aria-live="polite"></p>

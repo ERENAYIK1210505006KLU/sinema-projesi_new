@@ -59,6 +59,9 @@ public class MeController : ControllerBase
                 ticket.Code,
                 ticket.SalePrice,
                 ticket.PaymentMethod,
+                ticket.SoldAt,
+                ticket.CampaignId,
+                CampaignValue = campaign != null ? campaign.Value : 0,
                 SessionId = session.Id,
                 session.StartTime,
                 MovieId = movie.Id,
@@ -71,7 +74,17 @@ public class MeController : ControllerBase
             })
             .ToListAsync();
 
-        // 2) Aynı seansın biletlerini tek kartta topla (bellekte; SQLite decimal toplayamıyor)
+        // 2) Hediye bilet kampanyalı alışverişlerde biletler sırayla iptal edilir (önce hediye, sonra ücretli).
+        //    Her alışverişte sıradaki iptal edilecek bileti bulup sadece onda "İptal" butonu gösteriyoruz.
+        var nextGiftCancelIds = rows
+            .Where(row => row.CampaignType == CampaignTypes.GiftTicket)
+            .GroupBy(row => new { row.SessionId, row.SoldAt, row.CampaignId })
+            .Select(purchase => TicketCancellation.ChooseNextGiftCancel(
+                purchase.Select(row => (row.Id, row.SalePrice, row.SeatRow, row.SeatNumber)),
+                (int)purchase.First().CampaignValue))
+            .ToHashSet();
+
+        // 3) Aynı seansın biletlerini tek kartta topla (bellekte; SQLite decimal toplayamıyor)
         var bookings = rows
             .GroupBy(row => row.SessionId)
             .Select(group =>
@@ -103,25 +116,28 @@ public class MeController : ControllerBase
                             SalePrice = row.SalePrice,
                             CampaignName = row.CampaignName,
                             // fiyat karşılaştırmasını bellekte yapıyoruz (SQLite decimal karşılaştıramıyor)
-                            IsGift = row.CampaignType == CampaignTypes.GiftTicket && row.SalePrice == 0
+                            IsGift = row.CampaignType == CampaignTypes.GiftTicket && row.SalePrice == 0,
+                            // hediye kampanyalı alışverişte sadece sıradaki bilet iptal edilebilir
+                            CanCancelThis = row.CampaignType != CampaignTypes.GiftTicket
+                                || nextGiftCancelIds.Contains(row.Id)
                         })
                         .ToList()
                 };
             })
             .ToList();
 
-        // 3) Yaklaşan / geçmiş ayrımı: seans başladıysa "gittiği film" sayılır
+        // 4) Yaklaşan / geçmiş ayrımı: seans başladıysa "gittiği film" sayılır
         var now = DateTime.Now;
 
         var past = rows.Where(row => row.StartTime <= now).ToList();
 
-        // 4) Sinema bakiyesi
+        // 5) Sinema bakiyesi
         var walletBalance = await _context.Users
             .Where(user => user.Id == userId)
             .Select(user => user.WalletBalance)
             .FirstOrDefaultAsync();
 
-        // 5) Müşterinin iadeleri
+        // 6) Müşterinin iadeleri
         var refunds = await _context.Refunds
             .AsNoTracking()
             .Where(refund => refund.CustomerUserId == userId)

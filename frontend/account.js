@@ -71,8 +71,9 @@ function createBookingCard(booking, isPast) {
             seat.appendChild(gift);
         }
 
-        //* Yaklaşan ve iptal süresi geçmemiş biletlerde "İptal" butonu
-        if (!isPast && booking.canCancel) {
+        //* Yaklaşan ve iptal süresi geçmemiş biletlerde "İptal" butonu.
+        //* Hediye kampanyalı alışverişte biletler sırayla iptal edildiği için buton sadece sıradaki bilette çıkar.
+        if (!isPast && booking.canCancel && ticket.canCancelThis) {
             const cancelButton = document.createElement("button");
             cancelButton.type = "button";
             cancelButton.className = "small-button danger";
@@ -98,6 +99,15 @@ function createBookingCard(booking, isPast) {
 
     body.appendChild(seats);
 
+    //* Hediye kampanyalı biletlerde iptal sırasını açıklayan not
+    if (!isPast && booking.canCancel && booking.tickets.some(item => item.isGift)) {
+        const giftNote = document.createElement("p");
+        giftNote.className = "booking-cancel-info";
+        giftNote.textContent =
+            "Hediye bilet kampanyasıyla alınan biletler sırayla iptal edilir: önce hediye bilet, sonra ücretli bilet.";
+        body.appendChild(giftNote);
+    }
+
     //* İptal bilgisi: son iptal zamanı ya da sürenin geçtiği
     if (!isPast) {
         const cancelInfo = document.createElement("p");
@@ -121,11 +131,9 @@ function createBookingCard(booking, isPast) {
 
 //* Bileti iptal eder. Kampanyalı alışverişte aynı alışverişin bütün biletleri birlikte iptal olur.
 async function cancelTicket(ticket, booking, button) {
-    const hasCampaign = booking.tickets.some(item => item.campaignName);
-
-    const question = hasCampaign
-        ? `${seatLabel(ticket.seatRow, ticket.seatNumber)} kampanyayla alındığı için aynı alışverişteki ` +
-          "bütün biletler birlikte iptal edilecek."
+    const question = ticket.isGift
+        ? `${booking.movieTitle} filmi için ${seatLabel(ticket.seatRow, ticket.seatNumber)} hediye bileti iptal edilecek. ` +
+          "Hediye bilet olduğu için iade tutarı yoktur."
         : `${booking.movieTitle} filmi için ${seatLabel(ticket.seatRow, ticket.seatNumber)} koltuğu iptal edilecek.`;
 
     //* Pencereyi aç ve müşterinin seçimini bekle

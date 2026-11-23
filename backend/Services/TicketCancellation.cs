@@ -21,11 +21,13 @@ public static class TicketCancellation
     public static DateTime CancelDeadline(DateTime sessionStartTime) =>
         sessionStartTime.AddHours(-CancelLimitHours);
 
-    // Bu bilet iptal edilince hangi biletler birlikte iptal olur?
-    //   - Kampanyasız bilet: sadece kendisi (koltuklar tek tek iptal edilebilir).
-    //   - Kampanyalı bilet: aynı alışverişteki BÜTÜN biletler.
-    //     Sebep: "2 bilete 1 hediye" ile alınan 2 biletten ücretli olanı iptal edilip parası geri alınırsa
-    //     hediye bilet bedavaya kalırdı. Aynı alışveriş = aynı seans, aynı alıcı, aynı satış anı, aynı kampanya.
+    // Bu iptal isteğinde hangi bilet iptal edilir? Biletler artık TEK TEK iptal edilir.
+    //   - Kampanyasız ve yüzde/tutar indirimli biletler: müşterinin seçtiği bilet.
+    //   - Hediye bilet kampanyası ("2 al 1 öde" gibi): iptal SIRAYLA yapılır: önce hediye, sonra ücretli,
+    //     sonra yine hediye... Böylece kalan biletler her zaman kampanya kuralına uyar ve müşteri
+    //     ücretli bileti iade alıp hediye bileti bedavaya elinde tutamaz.
+    //     Örn. 2 al 1 öde, 4 bilet (2 ücretli + 2 hediye): hediye → ücretli → hediye → ücretli.
+    // Aynı alışveriş = aynı seans, aynı alıcı, aynı satış anı, aynı kampanya.
     public static async Task<List<Ticket>> GetTicketsToCancelAsync(AppDbContext context, Ticket ticket)
     {
         if (ticket.CampaignId is null)
@@ -33,14 +35,59 @@ public static class TicketCancellation
             return new List<Ticket> { ticket };
         }
 
-        return await context.Tickets
+        var campaign = await context.Campaigns
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == ticket.CampaignId);
+
+        if (campaign is null || campaign.Type != CampaignTypes.GiftTicket)
+        {
+            return new List<Ticket> { ticket };
+        }
+
+        var purchase = await context.Tickets
             .Where(other => other.SessionId == ticket.SessionId
                 && other.CustomerEmail == ticket.CustomerEmail
                 && other.SoldAt == ticket.SoldAt
                 && other.CampaignId == ticket.CampaignId)
-            .OrderBy(other => other.SeatRow)
-            .ThenBy(other => other.SeatNumber)
             .ToListAsync();
+
+        var nextId = ChooseNextGiftCancel(
+            purchase.Select(t => (t.Id, t.SalePrice, t.SeatRow, t.SeatNumber)), (int)campaign.Value, ticket.Id);
+
+        return new List<Ticket> { purchase.First(t => t.Id == nextId) };
+    }
+
+    // Hediye bilet kampanyalı bir alışverişte sıradaki iptal edilecek biletin numarasını seçer.
+    //   giftEvery: kampanyanın değeri (her kaç bilete 1 hediye)
+    //   preferredId: müşterinin tıkladığı bilet; uygun türdeyse onu seçeriz
+    // Kural: iptalden sonra kalan bilet sayısının hak ettiğinden fazla hediye kalmamalı.
+    //   Hak edilen hediye = kalan bilet / giftEvery (tam sayı bölmesi).
+    //   Elimizdeki hediye bundan fazlaysa bir HEDİYE bilet, değilse bir ÜCRETLİ bilet iptal edilir.
+    public static int ChooseNextGiftCancel(
+        IEnumerable<(int Id, decimal Price, string Row, int Number)> purchase, int giftEvery, int? preferredId = null)
+    {
+        var tickets = purchase.ToList();
+        var gifts = tickets.Where(t => t.Price == 0).ToList();
+        var paid = tickets.Where(t => t.Price > 0).ToList();
+
+        var allowedGiftsAfter = (tickets.Count - 1) / Math.Max(giftEvery, 1);
+        var candidates = gifts.Count > allowedGiftsAfter ? gifts : paid;
+
+        if (candidates.Count == 0)
+        {
+            candidates = tickets;
+        }
+
+        if (preferredId is not null && candidates.Any(t => t.Id == preferredId))
+        {
+            return preferredId.Value;
+        }
+
+        // Tercih yoksa en arkadaki koltuktan başla (sıra harfi ve numarası en büyük olan)
+        return candidates
+            .OrderByDescending(t => t.Row)
+            .ThenByDescending(t => t.Number)
+            .First().Id;
     }
 
     // İptal edilen biletler için iade kaydı oluşturur (kaydetmez; çağıran SaveChanges yapar).

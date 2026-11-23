@@ -254,6 +254,12 @@ function createSeatButton(session, seat) {
         return button;
     }
 
+    //* VIP koltuk (en arka 2 sıra): online satılmaz ama gişede satılabilir; farklı renkte gösteriyoruz.
+    if (seat.isVip) {
+        button.classList.add("vip");
+        button.title = `${label} (VIP)`;
+    }
+
     button.setAttribute("aria-pressed", "false");
 
     button.addEventListener("click", () => {
