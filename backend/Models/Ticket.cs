@@ -62,4 +62,9 @@ public class Ticket
 
     // online ödemenin nasıl yapıldığı: "Card" (kart) veya "Wallet" (sinema bakiyesi). Gişe biletinde boş.
     public string? PaymentMethod { get; set; }
+
+    // ÖĞRENCİ BİLETİ Mİ? (tarife: false = Yetişkin, true = Öğrenci %15 indirimli)
+    // Gişede görevli öğrenci kartını görünce işaretler; online alışverişte öğrenci hesabının
+    // bütün biletleri otomatik öğrenci bileti olur. İndirim SalePrice'a zaten yansıtılmıştır.
+    public bool IsStudent { get; set; }
 }

@@ -1,21 +1,24 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
-//* İADELER (yönetici ve görevli)
+//* İADELER (sadece Süper Admin)
 //* GET  /api/refunds?status=Bekliyor  → iade kayıtları (status verilmezse hepsi)
 //* POST /api/refunds/5/complete       → iadenin bankadan karta yapıldığını işaretler
 //*
-//* Etiket yok → Program.cs'teki varsayılan kural: sadece yönetici ve görevli girebilir.
-//* Sistemde sanal POS olmadığı için iadeyi para olarak sistem yapmaz; görevli kayıttaki
+//* [Authorize(Roles = Admin)] → sadece Süper Admin girebilir; personel (Staff) 403 alır.
+//* Sistemde sanal POS olmadığı için iadeyi para olarak sistem yapmaz; yönetici kayıttaki
 //* kart özetine (banka, son 4 hane, kart sahibi) göre iadeyi yapıp buradan "Tamamlandı" der.
 [ApiController]
 [Route("api/refunds")]
+[Authorize(Roles = UserRoles.Admin)]
 public class RefundsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -70,6 +73,10 @@ public class RefundsController : ControllerBase
         refund.Status = RefundStatuses.Completed;
         refund.CompletedAt = DateTime.Now;
         refund.CompletedBy = staffName;
+
+        //* İşlem kaydı: iadeyi kimin tamamladığı personel geçmişinde de görünsün.
+        ActivityLog.Add(_context, userId, StaffActions.RefundComplete,
+            $"{refund.MovieTitle} · iade tamamlandı", refund.Amount);
 
         await _context.SaveChangesAsync();
 

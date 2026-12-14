@@ -1,14 +1,18 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
+using Sinema.Api.Models;
 
 namespace Sinema.Api.Controllers;
 
 // RAPOR İSTEKLERİNİ KARŞILAYAN YER
 // Örnek: GET /api/reports/daily?date=2026-11-01
+// [Authorize(Roles = Admin)]: Rapor sadece Süper Admin'e açıktır; personel (Staff) 403 alır.
 [ApiController]
 [Route("api/reports")]
+[Authorize(Roles = UserRoles.Admin)]
 public class ReportsController : ControllerBase
 {
     private readonly AppDbContext _context;

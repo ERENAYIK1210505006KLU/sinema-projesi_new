@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,8 +16,10 @@ namespace Sinema.Api.Controllers;
 //* PUT    /api/expenses/5                            → gideri günceller
 //* DELETE /api/expenses/5                            → gideri siler
 
+// [Authorize(Roles = Admin)]: Giderler sadece Süper Admin'e açıktır; personel (Staff) 403 alır.
 [ApiController]
 [Route("api/expenses")]
+[Authorize(Roles = UserRoles.Admin)]
 public class ExpensesController : ControllerBase
 {
     private readonly AppDbContext _context;

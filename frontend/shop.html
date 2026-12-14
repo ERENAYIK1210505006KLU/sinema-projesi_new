@@ -13,11 +13,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sinema Gişesi — Bilet Al</title>
 
-    <link rel="stylesheet" href="style.css?v=20261123">
+    <link rel="stylesheet" href="style.css?v=20261207">
 
-    <script src="api.js" defer></script>
+    <script src="api.js?v=20261203" defer></script>
     <script src="format.js" defer></script>
-    <script src="shop.js?v=20261123b" defer></script>
+    <script src="shop.js?v=20261203" defer></script>
 </head>
 
 <body class="shop-page">
@@ -82,12 +82,13 @@
                     </div>
 
                     <p id="campaign-guest" class="shop-hint" hidden>
-                        Kampanyalardan yararlanmak için <a href="login.html">giriş yapın</a>.
+                        Kampanyalardan ve öğrenci indiriminden yararlanmak için <a href="login.html">giriş yapın</a>.
                     </p>
 
                     <!--* Kod geçerliyse: Ara toplam ve İndirim satırları (yoksa gizli) -->
                     <div id="price-lines" class="price-lines" hidden>
                         <p><span>Ara toplam</span> <span id="summary-subtotal"></span></p>
+                        <p id="student-line" class="price-discount" hidden><span>Öğrenci indirimi (%15)</span> <span id="summary-student"></span></p>
                         <p id="campaign-line" class="price-discount"><span id="summary-discount-label">İndirim</span> <span id="summary-discount"></span></p>
                         <p id="wallet-line" class="price-discount" hidden><span>Bakiye indirimi</span> <span id="summary-wallet"></span></p>
                     </div>
@@ -97,6 +98,8 @@
                     <form id="buy-form">
                         <!--* Müşteri girişliyse bilgiler hesaptan gelir; misafirse bu alanlar görünür -->
                         <p id="buyer-account" class="shop-buyer-account" hidden></p>
+                        <!--* Öğrenci hesabına "öğrenci tarifesi uygulanıyor", diğer müşteriye "öğrenciyseniz tanımlayın" yazısı -->
+                        <p id="student-info" class="shop-hint" hidden></p>
 
                         <div id="guest-fields">
                             <div class="form-group">
@@ -230,6 +233,7 @@
                 <p class="shop-done-badge">✓ Satın alma tamamlandı</p>
                 <h1 id="done-title">Biletleriniz hazır</h1>
                 <p id="done-details" class="muted"></p>
+                <p id="done-student" class="done-discount" hidden></p>
                 <p id="done-discount" class="done-discount" hidden></p>
                 <p id="done-wallet" class="done-discount" hidden></p>
 

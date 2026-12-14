@@ -445,9 +445,18 @@ body.management-page {
 
 .sidebar-user .user-name {
     display: block;
-    margin-bottom: 10px;
+    margin-bottom: 2px;
     color: #ffffff;
     font-weight: 600;
+}
+
+/* Adın altındaki rol etiketi: "Süper Admin" / "Personel" */
+.sidebar-user .user-role {
+    display: block;
+    font-size: 0.75rem;
+    color: #e3e9f1;
+    opacity: 0.7;
+    margin-bottom: 10px;
 }
 
 .sidebar-user .logout-button {
@@ -1546,6 +1555,11 @@ p.selected-seat {
     .sidebar-user .user-name {
         margin: 0;
         font-size: 14px;
+        white-space: nowrap;
+    }
+
+    .sidebar-user .user-role {
+        margin: 0;
         white-space: nowrap;
     }
 
@@ -3121,4 +3135,696 @@ body.shop-page {
 
 #seats-message.is-error {
     color: var(--danger);
+}
+
+/* =====================================================================
+   PERSONELLER SAYFASI (staff.html)
+   ===================================================================== */
+
+/* Ad yanındaki küçük rol etiketi: "Süper Admin" / "Personel" */
+.role-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Toplam ciro hücresinin altındaki oran çubuğu (en çok satan = tam dolu).
+   Not: rapor sayfasında ".revenue-bar" adı zaten kullanıldığı için farklı ad verdik. */
+.staff-revenue-bar {
+    display: block;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--gold);
+}
+
+/* Detayı açık olan personelin satırı */
+.staff-table .selected-row td {
+    background: #fdf6e7;
+}
+
+.cancel-count {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.staff-detail {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+}
+
+/* Sekme butonları: Biletler / Ürünler / İşlem geçmişi */
+.tab-buttons {
+    display: flex;
+    gap: 4px;
+    margin: 20px 0 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.tab-button {
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 8px 14px;
+}
+
+.tab-button:hover {
+    background: transparent;
+    color: var(--ink);
+}
+
+.tab-button[aria-selected="true"] {
+    border-bottom-color: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+
+/* Personeller sayfasında tablo solda geniş, form sağda dar dursun
+   (genel .split kuralında form solda dar olduğu için tablo sıkışıyordu) */
+.split.staff-split:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+}
+
+/* =====================================================================
+   MUHASEBE PANELİ (accounting.html)
+   ===================================================================== */
+
+/* Başlık solda, yazdırma butonları sağda */
+.page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.print-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* Üstte iki panel yan yana: gelir dağılımı ve günlük grafik */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr);
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.dashboard-grid h2,
+.breakdown-grid h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+/* Gelir dağılımı çubuğu: gişe / online / ürün */
+.income-split {
+    display: flex;
+    height: 16px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--line);
+}
+
+.split-boxoffice { background: var(--navy-soft); }
+.split-online    { background: #4f7fd6; }
+.split-product   { background: var(--gold); }
+
+.legend-list {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.legend-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-list strong {
+    margin-left: auto;
+    font-weight: 600;
+}
+
+.legend-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+/* Kampanya indirimi ve iadeler: küçük iki kutu */
+.mini-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.mini-stats strong {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-size: 22px;
+}
+
+/* SVG grafik */
+.daily-chart {
+    overflow-x: auto;
+}
+
+/* SVG'nin genişliği JavaScript'te kutunun genişliğine göre verilir */
+.daily-chart svg {
+    display: block;
+    height: 220px;
+}
+
+.chart-ticket  { fill: var(--navy-soft); background: var(--navy-soft); }
+.chart-product { fill: var(--gold); background: var(--gold); }
+.chart-expense { fill: var(--accent); background: var(--accent); }
+
+.chart-label {
+    fill: var(--muted);
+    font-size: 10px;
+}
+
+.chart-axis {
+    stroke: var(--line);
+    stroke-width: 1;
+}
+
+/* Film / ürün / personel tabloları yan yana */
+.breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
+.sub-heading {
+    margin: 18px 0 8px;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.rank-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* Gider tablosunun toplam satırı */
+.expense-table tfoot th,
+.expense-table tfoot td {
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    font-weight: 700;
+    text-align: left;
+}
+
+/* Yazdırma başlığı ekranda gizli, sadece kâğıtta görünür */
+.print-header {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =====================================================================
+   YAZDIRMA: Muhasebe ve Rapor sayfaları
+   window.print() çağrılınca bu kurallar uygulanır. Menü, formlar ve butonlar
+   gizlenir; sayfanın üstüne rapor adı, dönem ve yazdırma zamanı basılır.
+   ===================================================================== */
+@media print {
+    @page {
+        size: A4;
+        margin: 14mm;
+    }
+
+    body.management-page {
+        display: block;
+        padding: 0;
+        background: #ffffff;
+        font-size: 11pt;
+    }
+
+    .sidebar,
+    .no-print {
+        display: none !important;
+    }
+
+    .dashboard-container {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .print-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 16px;
+        margin-bottom: 14px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #000000;
+        font-size: 10pt;
+    }
+
+    .print-header strong {
+        width: 100%;
+        font-size: 14pt;
+    }
+
+    .page-heading h1 {
+        display: none;
+    }
+
+    /* Başlık sayfanın en altında tek başına kalmasın, altındaki içerikle birlikte geçsin */
+    h2,
+    h3 {
+        break-after: avoid;
+    }
+
+    .panel,
+    .stat-box {
+        border: 1px solid #999999;
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    /* Koyu kutu kâğıtta mürekkep harcamasın */
+    .stat-box-total {
+        background: #ffffff;
+        color: #000000;
+    }
+
+    .stat-box-total .stat-label {
+        color: #444444;
+    }
+
+    .stat-value {
+        font-size: 20pt;
+    }
+
+    /* Renkli çubuk ve grafiklerin kâğıtta da renkli basılması için */
+    .income-split,
+    .income-split span,
+    .legend-dot,
+    .revenue-bar,
+    .revenue-bar span,
+    .category-track span {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .split:not([hidden]),
+    .dashboard-grid,
+    .breakdown-grid,
+    .report-tables {
+        display: block;
+    }
+
+    .breakdown-grid > section,
+    .dashboard-grid > section,
+    .report-tables > section {
+        margin-bottom: 14px;
+        break-inside: avoid;
+    }
+
+    .table-wrapper {
+        overflow: visible;
+        border: none;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 4px 6px;
+        border-bottom: 1px solid #cccccc;
+    }
+
+    /* GİDER DÖKÜMÜ modu: sadece gider listesi ve kategori dağılımı basılır */
+    body.print-expenses #accounting-content > *:not(.expenses-area),
+    body.print-expenses .daily-section {
+        display: none !important;
+    }
+
+    body.print-expenses .expenses-area {
+        display: block !important;
+    }
+}
+
+/* =====================================================================
+   ÖĞRENCİ TARİFESİ (account.html, ticket.html)
+   ===================================================================== */
+.student-section {
+    border-top: 3px solid #4f7fd6;
+}
+
+.student-section h2 {
+    margin-top: 0;
+}
+
+.student-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Gişe satış formundaki "Öğrenci" kutusu */
+.student-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 4px 0 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.student-check input {
+    width: auto;
+    margin-top: 3px;
+}
+
+.ticket-price-preview {
+    margin: 0 0 12px;
+    font-weight: 600;
+}
+
+/* Satılan biletler listesindeki öğrenci etiketi */
+.student-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #e6eefc;
+    color: #2f55a0;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* =====================================================================
+   GENEL GÖRÜNÜM DÜZENLEMELERİ (5. gün)
+   Bütün yönetim sayfalarına uygulanır: menü grupları, sayfa başlığı,
+   panel gölgeleri, tablo başlıkları, ana sayfa özet kutuları ve kısayollar.
+   Önceki kuralların üzerine yazıldığı için dosyanın sonunda durur.
+   ===================================================================== */
+
+/* ---- Yan menü: açılır kapanır bölümler (Gişe / Tanımlar / Yönetim) ---- */
+.sidebar-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* Menü yine de uzarsa kaydırma çubuğu koyu menüye uygun ince ve koyu olsun */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* Bölüm başlığı: buton gibi davranır, sağında açılıp kapandığını gösteren ok */
+.sidebar-section-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: #8d99ad;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.sidebar-section-button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);          /* kapalıyken sağa bakan ok */
+    transition: transform 0.15s ease;
+}
+
+.sidebar-section.is-open .sidebar-section-button::after {
+    transform: rotate(45deg);           /* açıkken aşağı bakan ok */
+}
+
+.sidebar-section-button:hover {
+    background: transparent;
+    color: #ffffff;
+}
+
+/* Kapalı bölümün bağlantıları gizlidir */
+.sidebar-section-links {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 8px;
+}
+
+.sidebar-section.is-open .sidebar-section-links {
+    display: flex;
+}
+
+.sidebar-nav a {
+    padding: 8px 12px;
+    font-size: 15px;
+}
+
+/* Menü uzadığı için marka yazısının altındaki boşluk azaltıldı */
+.sidebar-brand {
+    margin-bottom: 20px;
+}
+
+.sidebar-user {
+    padding-top: 12px;
+}
+
+/* ---- Sayfa başlığı: başlık + "Hoş geldiniz" satırı, altında ince çizgi ---- */
+.dashboard-container > h1,
+.page-heading h1 {
+    font-size: 30px;
+}
+
+#welcome-message {
+    margin-bottom: 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+}
+
+.page-heading + .print-header + #welcome-message,
+.page-heading ~ #welcome-message {
+    margin-top: 4px;
+}
+
+/* ---- Paneller ve tablolar: hafif gölge, daha düzenli başlık satırı ---- */
+.panel,
+.stat-box,
+.table-wrapper {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.data-table th {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.data-table tbody tr:hover {
+    background: #f5f7fa;
+}
+
+/* Bölüm başlıkları biraz daha küçük ve aralıklı */
+h2 {
+    font-size: 20px;
+}
+
+.stat-label {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+}
+
+/* ---- Ana sayfa ---- */
+.home-stats {
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.stat-value-small {
+    font-size: 22px;
+    line-height: 1.3;
+}
+
+.quick-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+}
+
+.quick-link {
+    display: block;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.quick-link:hover {
+    border-color: var(--navy-soft);
+    border-left-color: var(--accent);
+}
+
+.quick-link strong {
+    display: block;
+    font-size: 16px;
+}
+
+.quick-link span {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ---- Muhasebe: kampanya / öğrenci / iade kutuları dar kalıyordu, alt alta satır yapıldı ---- */
+.mini-stats {
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.mini-stats > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 12px;
+}
+
+.mini-stats strong {
+    margin-top: 0;
+    font-size: 18px;
+    text-align: right;
+}
+
+.mini-stats .stat-note {
+    grid-column: 1 / -1;
+    margin-top: 0;
+    font-size: 13px;
+}
+
+@media print {
+    .panel,
+    .stat-box,
+    .table-wrapper,
+    .quick-link {
+        box-shadow: none;
+    }
+}
+
+/* ---- Muhasebe: en çok satan ürünler tablosu ---- */
+.top-products-table td,
+.top-products-table th {
+    padding: 10px 14px;
+}
+
+/* İlk sütun (sıra numarası) dar olsun; ürün adı kalın yazılmasın */
+.top-products-table td:first-child,
+.top-products-table th:first-child {
+    width: 44px;
+    padding-right: 0;
+}
+
+.top-products-table td:nth-child(2) {
+    font-weight: 400;
+}
+
+.top-product-name {
+    display: block;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.top-product-count {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.top-products-table td:last-child {
+    white-space: nowrap;
+}
+
+/* Sıra numarası: küçük yuvarlak rozet, ilk sıra altın renkli */
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.top-products-table tbody tr:first-child .rank-badge {
+    background: var(--gold);
+    color: var(--navy);
+}
+
+@media print {
+    .rank-badge {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
 }

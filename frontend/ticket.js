@@ -25,6 +25,32 @@ const selectedSeatMessage = document.getElementById("selected-seat-message");
 const ticketForm = document.getElementById("ticket-form");
 const customerNameInput = document.getElementById("customer-name");
 const sellTicketButton = document.getElementById("sell-ticket-button");
+const isStudentInput = document.getElementById("is-student");
+const ticketPricePreview = document.getElementById("ticket-price-preview");
+
+//* Öğrenci indirimi oranı (backend'deki StudentPricing ile aynı)
+const STUDENT_DISCOUNT_PERCENT = 15;
+
+//* Formdaki "Tutar" satırı: öğrenci kutusu işaretliyse %15 indirimli fiyat gösterilir.
+//* Asıl fiyatı satışta backend hesaplar; burası sadece görevliye bilgi verir.
+function updatePricePreview() {
+    if (!selectedSeat) {
+        ticketPricePreview.textContent = "";
+        return;
+    }
+
+    const price = selectedSeat.session.price;
+
+    if (isStudentInput.checked) {
+        const studentPrice = Math.round(price * (100 - STUDENT_DISCOUNT_PERCENT)) / 100;
+        ticketPricePreview.textContent =
+            `Tutar: ${formatPrice(studentPrice)} (öğrenci · tam fiyat ${formatPrice(price)})`;
+    } else {
+        ticketPricePreview.textContent = `Tutar: ${formatPrice(price)} (yetişkin)`;
+    }
+}
+
+isStudentInput.addEventListener("change", updatePricePreview);
 const ticketMessage = document.getElementById("ticket-message");
 
 //* Seçilen koltuğun bilgisi: { sessionId, seatRow, seatNumber }
@@ -283,6 +309,7 @@ function createSeatButton(session, seat) {
         //* Dokümandaki "Seçilen koltuk: C5" yazısı
         selectedSeatMessage.textContent = `Seçilen koltuk: ${label}`;
         ticketForm.hidden = false;
+        updatePricePreview();
         ticketMessage.textContent = "";
         customerNameInput.focus();
     });
@@ -320,7 +347,8 @@ ticketForm.addEventListener("submit", async (event) => {
             sessionId: seatToSell.sessionId,
             seatRow: seatToSell.seatRow,
             seatNumber: seatToSell.seatNumber,
-            customerName: customerName
+            customerName: customerName,
+            isStudent: isStudentInput.checked
         });
 
         window.location.assign(

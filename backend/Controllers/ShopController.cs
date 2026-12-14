@@ -98,6 +98,8 @@ public class ShopController : ControllerBase
             session.HallName,
             session.StartTime,
             session.Price,
+            // Öğrenci hesabıyla alınırsa her biletin fiyatı (%15 indirimli)
+            StudentPrice = StudentPricing.Apply(session.Price),
             // Başlamış seansa bilet alınamaz; ekran bunu bilsin diye gönderiyoruz.
             IsOnSale = session.StartTime > DateTime.Now,
             Seats = seats
@@ -196,6 +198,7 @@ public class ShopController : ControllerBase
         int? customerUserId = null;
         string customerName;
         string? customerEmail;
+        var isStudent = false;   // öğrenci hesabıysa bütün biletler öğrenci fiyatından
 
         var isCustomer = User.Identity?.IsAuthenticated == true && User.IsInRole(UserRoles.Customer);
 
@@ -210,6 +213,7 @@ public class ShopController : ControllerBase
 
             customerUserId = customer.Id;
             customerName = customer.FullName;
+            isStudent = customer.IsStudent;
             customerEmail = customer.Username;   // müşterinin giriş adı e-postasıdır
         }
         else
@@ -226,9 +230,13 @@ public class ShopController : ControllerBase
             customerEmail = request.CustomerEmail.Trim().ToLowerInvariant();
         }
 
-        // Kampanya kodu: her biletin fiyatını kampanyaya göre hesapla (kod yoksa hepsi seans fiyatı)
+        // Biletin temel fiyatı: öğrenci hesabıysa %15 indirimli öğrenci fiyatı, değilse seans fiyatı.
+        // Kampanya indirimi bu temel fiyatın üstüne uygulanır (öğrenci + kampanya üst üste).
+        var basePrice = isStudent ? StudentPricing.Apply(session.Price) : session.Price;
+
+        // Kampanya kodu: her biletin fiyatını kampanyaya göre hesapla (kod yoksa hepsi temel fiyat)
         Campaign? campaign = null;
-        var prices = Enumerable.Repeat(session.Price, seats.Count).ToList();
+        var prices = Enumerable.Repeat(basePrice, seats.Count).ToList();
 
         if (!string.IsNullOrWhiteSpace(request.CampaignCode))
         {
@@ -250,7 +258,7 @@ public class ShopController : ControllerBase
                 return BadRequest(new ErrorResponse { Message = campaignError });
             }
 
-            prices = CampaignPricing.CalculatePrices(campaign!, session.Price, seats.Count);
+            prices = CampaignPricing.CalculatePrices(campaign!, basePrice, seats.Count);
         }
 
         // ÖDEME YÖNTEMİ: kart veya sinema bakiyesi
@@ -311,6 +319,7 @@ public class ShopController : ControllerBase
             Code = CreateTicketCode(),
             SoldAt = now,
             SalePrice = prices[index],
+            IsStudent = isStudent,
             CampaignId = campaign?.Id,
             PaymentMethod = paymentMethod,
             // bakiyeyle ödemede kart bilgisi yok
@@ -387,6 +396,9 @@ public class ShopController : ControllerBase
         var subtotal = session.Price * tickets.Count;
         var totalPrice = tickets.Sum(ticket => ticket.SalePrice);
 
+        // Öğrenci indirimi ayrı satır olarak gösterilsin diye ayrıca hesaplanır
+        var studentDiscount = (session.Price - basePrice) * tickets.Count;
+
         return StatusCode(StatusCodes.Status201Created, new
         {
             MovieTitle = movieTitle,
@@ -397,7 +409,10 @@ public class ShopController : ControllerBase
             IsGuest = customerUserId is null,
             // ara toplam: indirimsiz tutar, indirim: kampanyanın kazandırdığı, toplam: ödenen tutar
             Subtotal = subtotal,
-            Discount = subtotal - totalPrice,
+            IsStudent = isStudent,
+            StudentDiscount = studentDiscount,
+            // Discount: kampanya (ve bakiye) indirimi; öğrenci indirimi StudentDiscount'ta ayrı
+            Discount = subtotal - studentDiscount - totalPrice,
             TotalPrice = totalPrice,
             CampaignName = campaign?.Name,
             CampaignCode = campaign?.Code,

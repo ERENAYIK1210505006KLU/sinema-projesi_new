@@ -6,17 +6,19 @@
 *   - Yaklaşan biletlerim: henüz başlamamış seanslar ve bilet kodları
 *   - Gittiğim filmler: geçmiş seanslar
 * account.js dosyası GET /api/auth/me ve GET /api/me/tickets adreslerini kullanır.
+* Öğrenci tarifesi bölümü GET/POST /api/me/student adresini kullanır: müşteri okul adı ve
+* 10 karakterli okul numarasını bir kez girer, sonraki bütün online biletleri %15 indirimli olur.
 -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sinema Gişesi — Hesabım</title>
 
-    <link rel="stylesheet" href="style.css?v=20261123">
+    <link rel="stylesheet" href="style.css?v=20261207">
 
-    <script src="api.js" defer></script>
+    <script src="api.js?v=20261203" defer></script>
     <script src="format.js" defer></script>
-    <script src="account.js?v=20261123" defer></script>
+    <script src="account.js?v=20261203" defer></script>
 </head>
 
 <body class="shop-page">
@@ -60,6 +62,38 @@
                     <small class="muted">Bakiyeyle ödemede 100 TL indirim</small>
                 </div>
             </div>
+
+            <!--* ÖĞRENCİ TARİFESİ: tanımlı değilse form, tanımlıysa bilgi kartı -->
+            <section class="account-section student-section panel" aria-labelledby="student-heading">
+                <h2 id="student-heading">Öğrenci tarifesi</h2>
+
+                <div id="student-active" hidden>
+                    <p class="student-status"><span class="stock-badge stock-ok">Aktif</span>
+                        Bütün online biletleriniz <strong>%15 indirimli</strong> öğrenci fiyatından hesaplanır.</p>
+                    <p id="student-details" class="muted"></p>
+                </div>
+
+                <form id="student-form" hidden>
+                    <p class="muted">Öğrenciyseniz okul bilgilerinizi <strong>bir kez</strong> girin; sonraki bütün
+                        online biletleriniz %15 indirimli olur. Sinemaya girişte öğrenci kartınız kontrol edilebilir.</p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="school-name">Okul adı</label>
+                            <input type="text" id="school-name" minlength="3" maxlength="100" placeholder="Örn. Kırklareli Üniversitesi" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="student-number">Okul numarası <span class="muted">(10 karakter)</span></label>
+                            <input type="text" id="student-number" minlength="10" maxlength="10" pattern="[A-Za-z0-9]{10}" placeholder="Örn. 2021123456" autocomplete="off" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="student-button">Öğrenci olarak tanımla</button>
+                </form>
+
+                <p id="student-message" role="status" aria-live="polite"></p>
+            </section>
 
             <section class="account-section" aria-labelledby="upcoming-heading">
                 <div class="section-header">

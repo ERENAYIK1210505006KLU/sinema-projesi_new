@@ -20,7 +20,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-//* Kullanıcı oturumunu şifrelenmiş ve imzalanmış çerezle doğrular.
+//* Kullanıcı oturumunu şifrelenmiş ve imzalanmış çerezle doğrular. 
 builder.Services
     .AddAuthentication(
         CookieAuthenticationDefaults.AuthenticationScheme)
@@ -50,7 +50,7 @@ builder.Services
         };
     });
 
-//* YETKİ KURALI (FallbackPolicy = "varsayılan kural"):
+//* YETKİ KURALI (FallbackPolicy = "varsayılan kural"):2
 //* Üstünde hiçbir yetki etiketi olmayan her API adresi SADECE yönetici (Admin) ve
 //* görevli (Staff) rolüne açıktır. Yani film, seans, satış, rapor, muhasebe gibi
 //* bütün yönetim adresleri müşteriye kapalıdır; müşteri girerse 403 alır.

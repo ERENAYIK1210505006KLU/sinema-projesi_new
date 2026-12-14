@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -86,8 +87,15 @@ public class CustomerCampaignsController : ControllerBase
             return BadRequest(new ErrorResponse { Message = error });
         }
 
-        var prices = CampaignPricing.CalculatePrices(campaign!, session.Price, request.SeatCount);
+        // Öğrenci hesabıysa kampanya öğrenci fiyatının üstüne uygulanır (satın almadaki hesabın aynısı)
+        var isStudent = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            && await _context.Users.AnyAsync(user => user.Id == userId && user.IsStudent);
+
+        var basePrice = isStudent ? StudentPricing.Apply(session.Price) : session.Price;
+
+        var prices = CampaignPricing.CalculatePrices(campaign!, basePrice, request.SeatCount);
         var subtotal = session.Price * request.SeatCount;
+        var studentDiscount = (session.Price - basePrice) * request.SeatCount;
         var total = prices.Sum();
 
         return Ok(new CampaignCheckResponse
@@ -96,7 +104,8 @@ public class CustomerCampaignsController : ControllerBase
             Code = campaign.Code,
             Type = campaign.Type,
             Subtotal = subtotal,
-            Discount = subtotal - total,
+            StudentDiscount = studentDiscount,
+            Discount = subtotal - studentDiscount - total,
             Total = total
         });
     }

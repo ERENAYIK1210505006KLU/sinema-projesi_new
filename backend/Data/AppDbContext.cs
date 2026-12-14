@@ -37,6 +37,9 @@ public class AppDbContext : DbContext
     // İadeler (iptal edilen online biletlerin geri ödemeleri)
     public DbSet<Refund> Refunds => Set<Refund>();
 
+    // Personel işlem kayıtları (Süper Admin'in personel denetim ekranı için)
+    public DbSet<StaffActivity> StaffActivities => Set<StaffActivity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     base.OnModelCreating(modelBuilder);

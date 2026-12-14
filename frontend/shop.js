@@ -75,6 +75,7 @@ let selectedDay = todayAsDateString();
 
 //* Kampanya durumu
 let campaignCode = null;       //* müşterinin "Uygula" dediği kod (koltuk sayısı değişince yeniden kontrol edilir)
+let isStudent = false;         //* müşteri hesabı öğrenci olarak tanımlıysa true (GET /api/me/student)
 let campaignResult = null;     //* kod geçerliyse backend'in hesapladığı ara toplam / indirim / ödenecek
 let campaignCheckNumber = 0;   //* üst üste istek gönderilirse sadece SONUNCUNUN cevabını kullanmak için sayaç
 
@@ -409,21 +410,29 @@ function showSeatWarning(text) {
 function updateSummary() {
     const count = selectedSeats.length;
     const price = currentSession?.price ?? 0;
+    //* Öğrenci hesabında her bilet %15 indirimli öğrenci fiyatındandır (backend hesaplayıp gönderir)
+    const studentPrice = currentSession?.studentPrice ?? price;
+    const unitPrice = isStudent ? studentPrice : price;
 
     summarySeats.textContent = count === 0
         ? `Koltuk seçmediniz. (En fazla ${MAX_SEATS})`
         : `${selectedSeats.map(seat => seatLabel(seat.seatRow, seat.seatNumber)).join(", ")} · ` +
-          `${count} × ${formatPrice(price)}`;
+          `${count} × ${formatPrice(unitPrice)}${isStudent ? " (öğrenci)" : ""}`;
 
-    //* Tutarlar: ara toplam → (kampanya indirimi) → (bakiye indirimi) → ödenecek
+    //* Tutarlar: ara toplam → (öğrenci indirimi) → (kampanya indirimi) → (bakiye indirimi) → ödenecek
     //* Bu hesap sadece GÖSTERMEK içindir; asıl tutarı satın almada backend yeniden hesaplar.
     const subtotal = campaignResult ? campaignResult.subtotal : count * price;
-    const afterCampaign = campaignResult ? campaignResult.total : count * price;
+    const studentAmount = campaignResult ? campaignResult.studentDiscount : count * (price - unitPrice);
+    const afterCampaign = campaignResult ? campaignResult.total : count * unitPrice;
     const useWallet = selectedPaymentMethod() === "Wallet" && count > 0;
     const walletAmount = useWallet ? Math.min(walletDiscount, afterCampaign) : 0;
     const toPay = afterCampaign - walletAmount;
 
     document.getElementById("summary-subtotal").textContent = formatPrice(subtotal);
+
+    //* Öğrenci indirimi satırı
+    document.getElementById("student-line").hidden = !(studentAmount > 0);
+    document.getElementById("summary-student").textContent = `−${formatPrice(studentAmount)}`;
 
     //* Kampanya satırı
     document.getElementById("campaign-line").hidden = !campaignResult;
@@ -437,7 +446,7 @@ function updateSummary() {
     document.getElementById("wallet-line").hidden = !useWallet;
     document.getElementById("summary-wallet").textContent = `−${formatPrice(walletAmount)}`;
 
-    const hasDiscount = Boolean(campaignResult) || useWallet;
+    const hasDiscount = Boolean(campaignResult) || useWallet || studentAmount > 0;
     priceLines.hidden = !hasDiscount;
     summaryTotalLabel.textContent = hasDiscount ? "Ödenecek" : "Toplam";
     summaryTotal.textContent = formatPrice(toPay);
@@ -730,6 +739,15 @@ function showDone(order) {
         `${formatDayHeading(toDateKey(order.startTime))}, ${formatTime(order.startTime)} · ` +
         `Toplam ${formatPrice(order.totalPrice)}`;
 
+    //* Öğrenci tarifesi uygulandıysa öğrenci indirimini göster.
+    const doneStudent = document.getElementById("done-student");
+    doneStudent.hidden = !order.isStudent;
+
+    if (order.isStudent) {
+        doneStudent.textContent =
+            `Öğrenci tarifesi uygulandı: %15 öğrenci indirimi −${formatPrice(order.studentDiscount)}`;
+    }
+
     //* Kampanya kullanıldıysa ne kadar indirim kazanıldığını göster.
     const doneDiscount = document.getElementById("done-discount");
     doneDiscount.hidden = !order.campaignName;
@@ -821,6 +839,30 @@ async function loadWallet() {
     }
 }
 
+//* Müşteri öğrenci olarak tanımlı mı? (GET /api/me/student)
+//* Öğrenciyse bütün biletler öğrenci fiyatından gösterilir; değilse Hesabım'a yönlendiren not çıkar.
+async function loadStudent() {
+    const studentInfo = document.getElementById("student-info");
+
+    if (!isCustomer()) {
+        return;
+    }
+
+    try {
+        const student = await api.getStudent();
+        isStudent = student.isStudent;
+
+        studentInfo.hidden = false;
+        studentInfo.textContent = isStudent
+            ? `Öğrenci tarifesi uygulanıyor (%${student.discountPercent}) · ${student.schoolName}`
+            : `Öğrenci misiniz? Hesabım sayfasından okul bilgilerinizi bir kez girin, bütün biletlerde %${student.discountPercent} indirim kazanın.`;
+
+        updateSummary();
+    } catch (error) {
+        buyMessage.textContent = error.message;
+    }
+}
+
 //* Banka seçim kutusunu GET /api/shop/banks listesiyle doldurur.
 async function loadBanks() {
     try {
@@ -852,6 +894,7 @@ async function initializeShop() {
     renderDays();
     loadBanks();
     loadWallet();
+    loadStudent();
     await loadPrograms();
 }
 

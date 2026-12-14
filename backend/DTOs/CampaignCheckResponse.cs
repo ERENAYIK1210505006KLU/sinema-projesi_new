@@ -13,6 +13,10 @@ public class CampaignCheckResponse
     // indirimsiz toplam (bilet sayısı × seans fiyatı)
     public decimal Subtotal { get; set; }
 
+    // öğrenci hesabında %15 öğrenci indirimi (öğrenci değilse 0)
+    public decimal StudentDiscount { get; set; }
+
+    // kampanyanın kazandırdığı indirim
     public decimal Discount { get; set; }
 
     // ödenecek tutar = Subtotal - Discount

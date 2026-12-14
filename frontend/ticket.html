@@ -7,12 +7,12 @@
 
     <title>Sinema Yönetimi — Bilet Satışı</title>
 
-    <link rel="stylesheet" href="style.css?v=20261123">
+    <link rel="stylesheet" href="style.css?v=20261207">
 
-    <script src="api.js" defer></script>
+    <script src="api.js?v=20261203" defer></script>
     <script src="format.js" defer></script>
-    <script src="auth.js" defer></script>
-    <script src="ticket.js?v=20261123" defer></script>
+    <script src="auth.js?v=20261206" defer></script>
+    <script src="ticket.js?v=20261203" defer></script>
 </head>
 <!--
 * Bilet satış sayfası. İki şekilde açılabilir:
@@ -70,6 +70,14 @@
                         <label for="customer-name">Müşteri adı soyadı</label>
                         <input type="text" id="customer-name" name="customerName" autocomplete="name" required>
                     </div>
+
+                    <!--* Öğrenci tarifesi: görevli öğrenci kartını kontrol edip işaretler (%15 indirim) -->
+                    <label class="student-check" for="is-student">
+                        <input type="checkbox" id="is-student" name="isStudent">
+                        <span><strong>Öğrenci</strong> — öğrenci kartı kontrol edildi (%15 indirim)</span>
+                    </label>
+
+                    <p id="ticket-price-preview" class="ticket-price-preview"></p>
 
                     <button type="submit" id="sell-ticket-button">Sat</button>
                 </form>

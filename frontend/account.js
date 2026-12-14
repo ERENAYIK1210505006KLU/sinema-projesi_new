@@ -240,6 +240,66 @@ async function loadAccount() {
     document.getElementById("refunds-section").hidden = data.refunds.length === 0;
 }
 
+// ---------------------------------------------------------------------
+// ÖĞRENCİ TARİFESİ
+// ---------------------------------------------------------------------
+const studentForm = document.getElementById("student-form");
+const studentMessage = document.getElementById("student-message");
+
+//* Öğrenci bilgisini gösterir: tanımlıysa okul ve numara, değilse form.
+function showStudent(student) {
+    document.getElementById("student-active").hidden = !student.isStudent;
+    studentForm.hidden = student.isStudent;
+
+    if (student.isStudent) {
+        document.getElementById("student-details").textContent =
+            `${student.schoolName} · Okul no: ${student.studentNumber} · ` +
+            `Tanımlanma: ${formatDateTime(student.studentRegisteredAt)}`;
+    }
+}
+
+async function loadStudent() {
+    const student = await api.getStudent();
+    showStudent(student);
+}
+
+studentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const studentNumber = document.getElementById("student-number").value.trim();
+
+    //* Formalite kontrolü (backend de aynı kuralı kontrol eder): tam 10 karakter, harf veya rakam
+    if (!/^[A-Za-z0-9]{10}$/.test(studentNumber)) {
+        studentMessage.textContent = "Okul numarası 10 karakter olmalı ve sadece harf ve rakam içermelidir.";
+        return;
+    }
+
+    const confirmed = window.confirm(
+        "Öğrenci bilgileriniz bir kez kaydedilir ve sonradan değiştirilemez. Devam etmek istiyor musunuz?");
+
+    if (!confirmed) {
+        return;
+    }
+
+    const button = document.getElementById("student-button");
+    button.disabled = true;
+    studentMessage.textContent = "";
+
+    try {
+        const student = await api.registerStudent({
+            schoolName: document.getElementById("school-name").value.trim(),
+            studentNumber: studentNumber
+        });
+
+        showStudent(student);
+        studentMessage.textContent = "Öğrenci tarifeniz tanımlandı. Bundan sonraki biletleriniz %15 indirimli.";
+    } catch (error) {
+        studentMessage.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
 async function initializeAccountPage() {
     try {
         const user = await api.getCurrentUser();
@@ -252,7 +312,7 @@ async function initializeAccountPage() {
         accountGreeting.textContent = `Merhaba, ${user.fullName}`;
         accountEmail.textContent = user.username;
 
-        await loadAccount();
+        await Promise.all([loadAccount(), loadStudent()]);
         accountContent.hidden = false;
     } catch (error) {
         if (error.status !== 401) {

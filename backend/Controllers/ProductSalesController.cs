@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinema.Api.Data;
 using Sinema.Api.DTOs;
 using Sinema.Api.Models;
+using Sinema.Api.Services;
 
 namespace Sinema.Api.Controllers;
 
@@ -70,6 +71,11 @@ public class ProductSalesController : ControllerBase
         };
 
         _context.ProductSales.Add(sale);
+
+        //* Personel denetimi için işlem kaydı
+        ActivityLog.Add(_context, userId, StaffActions.ProductSale,
+            $"{product.Name} × {request.Quantity}", sale.TotalPrice);
+
         await _context.SaveChangesAsync();
 
         return StatusCode(StatusCodes.Status201Created, ToResponse(sale, product));
@@ -111,12 +117,23 @@ public class ProductSalesController : ControllerBase
             return NotFound(new ErrorResponse { Message = "Satış bulunamadı." });
         }
 
+        var userIdText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdText, out var userId))
+        {
+            return Unauthorized();
+        }
+
         var product = await _context.Products.FindAsync(sale.ProductId);
 
         if (product is not null)
         {
             product.Stock += sale.Quantity;
         }
+
+        //* İptali kimin yaptığı kaydedilir (satış silindiği için başka türlü görülemez).
+        ActivityLog.Add(_context, userId, StaffActions.ProductSaleCancel,
+            $"{product?.Name ?? "Ürün"} × {sale.Quantity}", sale.TotalPrice);
 
         _context.ProductSales.Remove(sale);
         await _context.SaveChangesAsync();

@@ -5,6 +5,9 @@
 * Gelirler bilet ve ürün satışlarından otomatik hesaplanır; giderler bu sayfadan elle girilir.
 * Üstte tarih aralığı ve özet kutuları, solda gider ekleme/düzenleme formu,
 * sağda gider dağılımı ve gider listesi, en altta günlük gelir–gider tablosu bulunur.
+* Muhasebe paneli: gelir dağılımı (gişe / online / ürün), kampanya indirimi, iadeler,
+* günlük gelir–gider grafiği, film / ürün / personel kırılımları ve önceki dönemle karşılaştırma.
+* "Raporu yazdır" bütün paneli, "Gider dökümü yazdır" sadece giderleri kâğıda döker.
 * accounting.js dosyası /api/expenses ve /api/accounting/summary adreslerini kullanır.
 -->
 <head>
@@ -13,24 +16,40 @@
 
     <title>Sinema Yönetimi — Muhasebe</title>
 
-    <link rel="stylesheet" href="style.css?v=20261123">
+    <link rel="stylesheet" href="style.css?v=20261207">
 
-    <script src="api.js" defer></script>
+    <script src="api.js?v=20261203" defer></script>
     <script src="format.js" defer></script>
-    <script src="auth.js" defer></script>
-    <script src="accounting.js" defer></script>
+    <script src="auth.js?v=20261206" defer></script>
+    <script src="accounting.js?v=20261207" defer></script>
 </head>
 
 <body class="management-page">
     <main class="dashboard-container">
-        <h1>Muhasebe</h1>
+        <!--* Başlık + yazdırma butonları (butonlar kâğıtta görünmez) -->
+        <div class="page-heading">
+            <h1>Muhasebe</h1>
 
-        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+            <div class="print-actions no-print">
+                <button type="button" id="print-report-button" class="secondary">Raporu yazdır</button>
+                <button type="button" id="print-expenses-button" class="secondary">Gider dökümü yazdır</button>
+            </div>
+        </div>
+
+        <!--* Sadece yazdırırken görünen başlık: rapor adı, dönem, yazdırma zamanı -->
+        <div class="print-header" aria-hidden="true">
+            <strong>Sinema Gişesi</strong>
+            <span id="print-title">Muhasebe raporu</span>
+            <span id="print-range"></span>
+            <span id="print-meta"></span>
+        </div>
+
+        <p id="welcome-message" class="no-print">Oturum kontrol ediliyor...</p>
 
         <section id="accounting-content" hidden>
 
             <!--* Tarih aralığı + hızlı seçim butonları -->
-            <form id="range-form" class="inline-form">
+            <form id="range-form" class="inline-form no-print">
                 <div class="form-group">
                     <label for="range-from">Başlangıç</label>
                     <input type="date" id="range-from" required>
@@ -51,7 +70,7 @@
                 </div>
             </form>
 
-            <p id="range-message" role="status" aria-live="polite"></p>
+            <p id="range-message" class="no-print" role="status" aria-live="polite"></p>
 
             <!--* Özet kutuları -->
             <div class="stat-row">
@@ -72,11 +91,134 @@
                     <strong id="net-profit" class="stat-value"></strong>
                     <span id="net-note" class="stat-note"></span>
                 </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Önceki döneme göre</span>
+                    <strong id="compare-value" class="stat-value"></strong>
+                    <span id="compare-note" class="stat-note"></span>
+                </div>
             </div>
 
-            <div class="split">
-                <!--* SOL: Gider ekleme / düzenleme formu -->
-                <section class="panel">
+            <!--* MUHASEBE PANELİ: gelir dağılımı ve grafik -->
+            <section class="accounting-dashboard">
+                <div class="dashboard-grid">
+                    <section class="panel">
+                        <h2>Gelir dağılımı</h2>
+
+                        <div class="income-split" aria-hidden="true">
+                            <span id="split-boxoffice" class="split-boxoffice"></span>
+                            <span id="split-online" class="split-online"></span>
+                            <span id="split-product" class="split-product"></span>
+                        </div>
+
+                        <ul class="legend-list">
+                            <li><span class="legend-dot split-boxoffice"></span>Gişe bileti <strong id="legend-boxoffice"></strong></li>
+                            <li><span class="legend-dot split-online"></span>Online bilet <strong id="legend-online"></strong></li>
+                            <li><span class="legend-dot split-product"></span>Ürün satışı <strong id="legend-product"></strong></li>
+                        </ul>
+
+                        <div class="mini-stats">
+                            <div>
+                                <span class="stat-label">Kampanya indirimi</span>
+                                <strong id="campaign-discount"></strong>
+                                <span id="campaign-note" class="stat-note"></span>
+                            </div>
+
+                            <div>
+                                <span class="stat-label">Öğrenci indirimi</span>
+                                <strong id="student-discount"></strong>
+                                <span id="student-note" class="stat-note"></span>
+                            </div>
+
+                            <div>
+                                <span class="stat-label">İadeler</span>
+                                <strong id="refund-total"></strong>
+                                <span id="refund-note" class="stat-note"></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <h2>Günlük gelir ve gider</h2>
+                        <div id="daily-chart" class="daily-chart"></div>
+
+                        <ul class="legend-list legend-inline">
+                            <li><span class="legend-dot chart-ticket"></span>Bilet geliri</li>
+                            <li><span class="legend-dot chart-product"></span>Ürün geliri</li>
+                            <li><span class="legend-dot chart-expense"></span>Gider</li>
+                        </ul>
+                    </section>
+                </div>
+
+                <!--* Kırılımlar: film, ürün, personel -->
+                <div class="breakdown-grid">
+                    <section>
+                        <h2>Film bazında gelir</h2>
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Film</th>
+                                        <th scope="col">Bilet</th>
+                                        <th scope="col">Gelir</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="movies-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section>
+                        <h2>Ürün kategorileri</h2>
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Kategori</th>
+                                        <th scope="col">Adet</th>
+                                        <th scope="col">Gelir</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="product-categories-body"></tbody>
+                            </table>
+                        </div>
+
+                        <h3 class="sub-heading">En çok satan ürünler</h3>
+                        <div class="table-wrapper">
+                            <table class="data-table top-products-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Ürün</th>
+                                        <th scope="col">Ciro</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top-products"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section>
+                        <h2>Personel cirosu</h2>
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Personel</th>
+                                        <th scope="col">Adet</th>
+                                        <th scope="col">Ciro</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staff-revenue-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <div class="split expenses-area">
+                <!--* SOL: Gider ekleme / düzenleme formu (kâğıda basılmaz) -->
+                <section class="panel no-print">
                     <h2 id="expense-form-heading">Gider ekle</h2>
 
                     <form id="expense-form">
@@ -116,14 +258,14 @@
                     <p id="expense-form-message" role="status" aria-live="polite"></p>
                 </section>
 
-                <!--* SAĞ: Gider dağılımı ve gider listesi -->
-                <section>
+                <!--* SAĞ: Gider dağılımı ve gider listesi ("Gider dökümü yazdır" sadece bu bölümü basar) -->
+                <section id="expenses-print-area">
                     <h2>Gider dağılımı</h2>
                     <ul id="category-bars" class="category-bars"></ul>
                     <p id="category-message" class="muted"></p>
 
                     <h2 class="expenses-heading">Giderler</h2>
-                    <p id="expenses-message" role="status" aria-live="polite"></p>
+                    <p id="expenses-message" class="no-print" role="status" aria-live="polite"></p>
 
                     <div class="table-wrapper">
                         <table class="data-table expense-table">
@@ -132,10 +274,18 @@
                                     <th scope="col">Tarih</th>
                                     <th scope="col">Açıklama</th>
                                     <th scope="col">Tutar</th>
-                                    <th scope="col"><span class="visually-hidden">İşlemler</span></th>
+                                    <th scope="col" class="no-print"><span class="visually-hidden">İşlemler</span></th>
                                 </tr>
                             </thead>
                             <tbody id="expenses-body"></tbody>
+                            <!--* Gider toplamı: özellikle gider dökümü çıktısında alt satır olarak görünür -->
+                            <tfoot>
+                                <tr>
+                                    <th scope="row" colspan="2">Toplam gider</th>
+                                    <td id="expenses-total"></td>
+                                    <td class="no-print"></td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 </section>
@@ -161,7 +311,7 @@
             </section>
         </section>
 
-        <p id="page-message" role="status" aria-live="polite"></p>
+        <p id="page-message" class="no-print" role="status" aria-live="polite"></p>
     </main>
 </body>
 

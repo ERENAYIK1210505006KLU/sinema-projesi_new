@@ -37,8 +37,9 @@ async function initializeSuccessPage() {
         document.getElementById("ticket-seat").textContent =
             seatLabel(ticket.seatRow, ticket.seatNumber);
         document.getElementById("ticket-customer").textContent = ticket.customerName;
+        //* Öğrenci biletinde fiyatın yanında "(öğrenci)" yazar
         document.getElementById("ticket-price").textContent =
-            formatPrice(ticket.salePrice);
+            formatPrice(ticket.salePrice) + (ticket.isStudent ? " (öğrenci)" : "");
 
         //* "Yeni Bilet Sat" aynı seansın koltuk ekranını açar;
         //* aynı seansa art arda bilet satmak hızlı olsun diye.

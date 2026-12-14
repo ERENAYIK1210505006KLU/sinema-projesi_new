@@ -41,6 +41,14 @@ async function loadTickets() {
                 ? `${ticket.customerName} · Online (${ticket.code})`
                 : ticket.customerName;
 
+            //* Öğrenci tarifesiyle satılan biletlerde "Öğrenci" etiketi
+            if (ticket.isStudent) {
+                const student = document.createElement("span");
+                student.className = "student-badge";
+                student.textContent = "Öğrenci";
+                customer.append(" ", student);
+            }
+
             //* Kampanyalı biletlerde kampanya adı; hediye bilette "Hediye bilet" etiketi
             if (ticket.campaignName) {
                 const isGift = ticket.campaignType === "GiftTicket" && ticket.salePrice === 0;

@@ -4,6 +4,7 @@
 * Günlük rapor sayfası: tarih seçilir, o günün bilet ve ürün satışları ile toplam ciro gösterilir.
 * Altında film bazında ve ürün bazında satış adetleri ile cirolar listelenir.
 * Veriler GET /api/reports/daily?date=YYYY-AA-GG isteğinden gelir.
+* "Raporu yazdır" butonu raporu kâğıda (veya PDF'e) basar; menü ve form basılmaz.
 -->
 <head>
     <meta charset="UTF-8">
@@ -11,23 +12,37 @@
 
     <title>Sinema Yönetimi — Günlük Rapor</title>
 
-    <link rel="stylesheet" href="style.css?v=20261123">
+    <link rel="stylesheet" href="style.css?v=20261207">
 
-    <script src="api.js" defer></script>
+    <script src="api.js?v=20261203" defer></script>
     <script src="format.js" defer></script>
-    <script src="auth.js" defer></script>
-    <script src="report.js" defer></script>
+    <script src="auth.js?v=20261206" defer></script>
+    <script src="report.js?v=20261202" defer></script>
 </head>
 
 <body class="management-page">
     <main class="dashboard-container">
-        <h1>Günlük rapor</h1>
+        <div class="page-heading">
+            <h1>Günlük rapor</h1>
 
-        <p id="welcome-message">Oturum kontrol ediliyor...</p>
+            <div class="print-actions no-print">
+                <button type="button" id="print-report-button" class="secondary">Raporu yazdır</button>
+            </div>
+        </div>
+
+        <!--* Sadece yazdırırken görünen başlık -->
+        <div class="print-header" aria-hidden="true">
+            <strong>Sinema Gişesi</strong>
+            <span>Günlük satış raporu</span>
+            <span id="print-range"></span>
+            <span id="print-meta"></span>
+        </div>
+
+        <p id="welcome-message" class="no-print">Oturum kontrol ediliyor...</p>
 
         <section id="report-content" hidden>
 
-            <form id="report-form" class="inline-form">
+            <form id="report-form" class="inline-form no-print">
                 <div class="form-group">
                     <label for="report-date">Tarih</label>
                     <input type="date" id="report-date" required>
@@ -36,7 +51,7 @@
                 <button type="submit" id="report-button">Raporu göster</button>
             </form>
 
-            <p id="report-message" role="status" aria-live="polite"></p>
+            <p id="report-message" class="no-print" role="status" aria-live="polite"></p>
 
             <section id="report-result" hidden>
                 <!--* Üstte üç kutu: toplam ciro, bilet cirosu, ürün cirosu -->
@@ -106,7 +121,7 @@
             </section>
         </section>
 
-        <p id="page-message" role="status" aria-live="polite"></p>
+        <p id="page-message" class="no-print" role="status" aria-live="polite"></p>
     </main>
 </body>
 

@@ -164,6 +164,15 @@ const api = {
         `/api/accounting/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
     ),
 
+    //* Personel denetimi (sadece Süper Admin): ciro karşılaştırması, tek personel detayı, yeni personel
+    getStaffSummaries: (from, to) => apiRequest(
+        `/api/staff?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    ),
+    getStaffDetail: (id, from, to) => apiRequest(
+        `/api/staff/${id}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    ),
+    createStaff: (staff) => apiRequest("/api/staff", jsonBody("POST", staff)),
+
     //* Kampanyalar (sadece yönetici): indirimli bilet ve hediye bilet kampanyaları
     getCampaigns: () => apiRequest("/api/campaigns"),
     createCampaign: (campaign) => apiRequest("/api/campaigns", jsonBody("POST", campaign)),
@@ -190,6 +199,9 @@ const api = {
         apiRequest(`/api/me/tickets/${ticketId}/cancel`, jsonBody("POST", { refundMethod })),
     //* Sinema bakiyesi: { balance, discount }
     getWallet: () => apiRequest("/api/me/wallet"),
+    //* Öğrenci tarifesi (sadece müşteri): bilgi ve bir kerelik tanımlama
+    getStudent: () => apiRequest("/api/me/student"),
+    registerStudent: (student) => apiRequest("/api/me/student", jsonBody("POST", student)),
 
     //* İadeler (yönetici/görevli). status: "Bekliyor", "Tamamlandı" veya boş (hepsi)
     getRefunds: (status) => apiRequest(

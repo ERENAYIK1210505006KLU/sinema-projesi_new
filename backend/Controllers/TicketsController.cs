@@ -14,8 +14,6 @@ namespace Sinema.Api.Controllers;
 
 
 //* Etiket yok → Program.cs'teki varsayılan kural geçerli: sadece yönetici ve görevli.
-//* (Eskiden burada [Authorize] vardı; o "giriş yapan herkes" demek olduğu için
-//*  müşteri hesabı da bütün biletleri görüp iptal edebilirdi. Kaldırdık.)
 [ApiController]
 [Route("api/tickets")]
 [Produces("application/json")]
@@ -133,10 +131,23 @@ var userExists = await _context.Users
         UserId = userId,
         SalesChannel = TicketChannels.BoxOffice,
         SoldAt = DateTime.Now,
-        SalePrice = session.Price
+        //* Öğrenci kartı gösterildiyse %15 indirimli öğrenci fiyatı, değilse tam (yetişkin) fiyat
+        SalePrice = request.IsStudent ? StudentPricing.Apply(session.Price) : session.Price,
+        IsStudent = request.IsStudent
     };
 
     _context.Tickets.Add(ticket);
+
+    //* Personel denetimi için işlem kaydı (bilet ile aynı SaveChangesAsync'te yazılır).
+    var movieTitle = await _context.Movies
+        .Where(movie => movie.Id == session.MovieId)
+        .Select(movie => movie.Title)
+        .FirstOrDefaultAsync() ?? "Film";
+
+    ActivityLog.Add(_context, userId, StaffActions.TicketSale,
+        $"{movieTitle} · {hall.Name} · {seatRow}{request.SeatNumber} koltuğu · {ticket.CustomerName}" +
+            (ticket.IsStudent ? " · öğrenci" : ""),
+        ticket.SalePrice);
 
     try
     {
@@ -195,6 +206,7 @@ public async Task<IActionResult> GetTickets(
     CustomerName = t.CustomerName,
     UserId = t.UserId,
     SalesChannel = t.SalesChannel,
+    IsStudent = t.IsStudent,
     Code = t.Code,
     CustomerEmail = t.CustomerEmail,
     SoldAt = t.SoldAt,
@@ -250,6 +262,7 @@ public async Task<IActionResult> GetTickets(
     CustomerName = t.CustomerName,
     UserId = t.UserId,
     SalesChannel = t.SalesChannel,
+    IsStudent = t.IsStudent,
     Code = t.Code,
     CustomerEmail = t.CustomerEmail,
     SoldAt = t.SoldAt,
@@ -286,6 +299,27 @@ public async Task<IActionResult> GetTickets(
     Message = "Bilet bulunamadı."
 });
     }
+
+    //* İptali yapan personel: işlem kaydına yazmak için oturumdan alıyoruz.
+    var userIdText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (!int.TryParse(userIdText, out var userId))
+    {
+        return Unauthorized();
+    }
+
+    var ticketInfo = await (
+        from session in _context.Sessions
+        join movie in _context.Movies on session.MovieId equals movie.Id
+        where session.Id == ticket.SessionId
+        select movie.Title)
+        .FirstOrDefaultAsync() ?? "Film";
+
+    var channelText = ticket.SalesChannel == TicketChannels.Online ? "online bilet" : "gişe bileti";
+
+    ActivityLog.Add(_context, userId, StaffActions.TicketCancel,
+        $"{ticketInfo} · {ticket.SeatRow}{ticket.SeatNumber} koltuğu · {channelText}",
+        ticket.SalePrice);
 
     // Online alınmış ücretli bir bileti görevli iptal ederse müşterinin parası geri ödenmeli:
     // bu durumda da iade kaydı açılır. (Gişe biletinin parası kasadan elden iade edilir, kayıt açılmaz.)

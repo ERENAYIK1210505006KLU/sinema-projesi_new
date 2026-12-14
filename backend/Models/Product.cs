@@ -18,4 +18,6 @@ public class Product
 
     // depoda kalan adet; her satışta azalır, satış iptal edilince geri artar
     public int Stock { get; set; }
+
+
 }

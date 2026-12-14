@@ -48,6 +48,17 @@ async function loadTodaySessions() {
         todaySessions.appendChild(row);
     }
 
+    //* Özet kutuları: bugünün tarihi, seans sayısı, satışa açık seans ve sıradaki seans
+    const openSessions = sessions.filter(session => new Date(session.startTime) > now);
+
+    document.getElementById("home-date").textContent =
+        now.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+    document.getElementById("home-session-count").textContent = sessions.length;
+    document.getElementById("home-open-count").textContent = openSessions.length;
+    document.getElementById("home-next").textContent = openSessions.length > 0
+        ? `Sıradaki: ${openSessions[0].movieTitle} · ${formatTime(openSessions[0].startTime)}`
+        : "Bugün satışa açık seans kalmadı";
+
     todayMessage.textContent = sessions.length === 0
         ? "Bugün için seans bulunmuyor. Seanslar sayfasından seans ekleyebilirsiniz."
         : `Bugün ${sessions.length} seans var.`;

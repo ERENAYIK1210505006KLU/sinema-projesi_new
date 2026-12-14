@@ -11,12 +11,12 @@
 
     <title>Sinema Yönetimi — Ana Sayfa</title>
 
-    <link rel="stylesheet" href="style.css?v=20261123">
+    <link rel="stylesheet" href="style.css?v=20261207">
 
-    <script src="api.js" defer></script>
+    <script src="api.js?v=20261203" defer></script>
     <script src="format.js" defer></script>
-    <script src="auth.js" defer></script>
-    <script src="index.js" defer></script>
+    <script src="auth.js?v=20261206" defer></script>
+    <script src="index.js?v=20261204" defer></script>
 </head>
 
 <body class="management-page">
@@ -26,6 +26,33 @@
         <p id="welcome-message">Oturum kontrol ediliyor...</p>
 
         <section id="home-content" hidden>
+
+            <!--* Bugünün kısa özeti (seans listesinden hesaplanır) -->
+            <div class="stat-row home-stats">
+                <div class="stat-box">
+                    <span class="stat-label">Bugün</span>
+                    <strong id="home-date" class="stat-value stat-value-small"></strong>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Bugünkü seans</span>
+                    <strong id="home-session-count" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">Satışa açık seans</span>
+                    <strong id="home-open-count" class="stat-value">0</strong>
+                    <span id="home-next" class="stat-note"></span>
+                </div>
+            </div>
+
+            <!--* Sık kullanılan işlemler için kısayollar -->
+            <div class="quick-links" aria-label="Kısayollar">
+                <a class="quick-link" href="ticket.html"><strong>Bilet sat</strong><span>Gişeden koltuk seçerek bilet satışı</span></a>
+                <a class="quick-link" href="products.html"><strong>Ürün sat</strong><span>Mısır, içecek ve diğer ürünler</span></a>
+                <a class="quick-link" href="tickets.html"><strong>Satılan biletler</strong><span>Bilet listesi ve iptal</span></a>
+                <a class="quick-link" href="sessions.html"><strong>Seanslar</strong><span>Yeni seans oluşturma</span></a>
+            </div>
 
             <h2 id="today-heading">Bugünün seansları</h2>
 

@@ -333,6 +333,34 @@ namespace Sinema.Api.Migrations
                     b.ToTable("Sessions");
                 });
 
+            modelBuilder.Entity("Sinema.Api.Models.StaffActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StaffActivities");
+                });
+
             modelBuilder.Entity("Sinema.Api.Models.Ticket", b =>
                 {
                     b.Property<int>("Id")
@@ -365,6 +393,9 @@ namespace Sinema.Api.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("CustomerUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsStudent")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("PaymentMethod")
@@ -422,12 +453,24 @@ namespace Sinema.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsStudent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Role")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SchoolName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StudentNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("StudentRegisteredAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Username")

@@ -259,4 +259,66 @@ public class MeController : ControllerBase
 
         return Ok(new { Balance = balance, Discount = WalletPayment.Discount });
     }
+
+    // ÖĞRENCİ BİLGİSİ
+    //* GET  /api/me/student → müşteri öğrenci mi, okulu ve numarası, indirim oranı
+    //* POST /api/me/student → okul adı + 10 karakterli okul numarasıyla öğrenci olarak tanımlanır
+    [HttpGet("student")]
+    public async Task<IActionResult> GetStudent()
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(user => user.Id == userId);
+
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(ToStudentResponse(user));
+    }
+
+    // Öğrenci tanımlama BİR KEZ yapılır. Tanımlandıktan sonra bilgiler değiştirilemez
+    // (yanlışlık olursa sinema yönetimi düzeltir). Kontrol formalite usulüdür.
+    [HttpPost("student")]
+    public async Task<IActionResult> RegisterStudent([FromBody] StudentRequest request)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FirstOrDefaultAsync(user => user.Id == userId);
+
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        if (user.IsStudent)
+        {
+            return BadRequest(new ErrorResponse { Message = "Hesabınız zaten öğrenci olarak tanımlı." });
+        }
+
+        user.IsStudent = true;
+        user.SchoolName = request.SchoolName.Trim();
+        user.StudentNumber = request.StudentNumber.Trim().ToUpperInvariant();
+        user.StudentRegisteredAt = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(ToStudentResponse(user));
+    }
+
+    private static object ToStudentResponse(Sinema.Api.Models.User user) => new
+    {
+        user.IsStudent,
+        user.SchoolName,
+        user.StudentNumber,
+        user.StudentRegisteredAt,
+        DiscountPercent = StudentPricing.DiscountPercent
+    };
 }

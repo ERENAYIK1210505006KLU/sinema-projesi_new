@@ -21,6 +21,6 @@ public class CreateTicketRequest
     [Required(ErrorMessage = "Müşteri adı zorunludur.")]
     public string CustomerName { get; set; } = string.Empty;
 
-
-    
+    // Gişede öğrenci tarifesi: görevli öğrenci kartını kontrol edip işaretler (%15 indirim)
+    public bool IsStudent { get; set; }
 }

@@ -29,6 +29,9 @@ public class TicketResponse
     public int? UserId { get; set; }
 
     // satış kanalı: BoxOffice (gişe) veya Online
+    // öğrenci bileti mi (tarife: Öğrenci %15 indirimli / Yetişkin)
+    public bool IsStudent { get; set; }
+
     public string SalesChannel { get; set; } = string.Empty;
 
     // online bilet kodu (gişe biletlerinde boş)

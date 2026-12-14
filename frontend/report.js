@@ -124,6 +124,9 @@ async function loadReport() {
         const dateText = new Date(`${date}T00:00:00`)
             .toLocaleDateString("tr-TR", { dateStyle: "long" });
 
+        //* Yazdırma başlığına raporun tarihi yazılır
+        document.getElementById("print-range").textContent = `Tarih: ${dateText}`;
+
         reportMessage.textContent =
             report.ticketCount === 0 && report.productQuantity === 0
                 ? `${dateText} tarihinde satış yapılmamış.`
@@ -136,6 +139,22 @@ async function loadReport() {
         reportButton.disabled = false;
     }
 }
+
+//* Raporu yazdır: tarayıcının yazdırma penceresi açılır (oradan PDF olarak da kaydedilebilir).
+//* Menü, tarih formu ve butonlar CSS'teki @media print kuralıyla kâğıda basılmaz.
+let currentUserName = "";
+
+document.getElementById("print-report-button").addEventListener("click", () => {
+    if (reportResult.hidden) {
+        reportMessage.textContent = "Önce raporu gösteriniz.";
+        return;
+    }
+
+    document.getElementById("print-meta").textContent =
+        `Yazdıran: ${currentUserName} · ${formatDateTime(new Date())}`;
+
+    window.print();
+});
 
 reportForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -151,6 +170,7 @@ async function initializeReportPage() {
         }
 
         welcomeMessage.textContent = `Hoş geldiniz, ${user.fullName}.`;
+        currentUserName = user.fullName;
         reportContent.hidden = false;
 
         reportDateInput.value = todayAsDateString();

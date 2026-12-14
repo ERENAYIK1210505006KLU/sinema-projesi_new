@@ -48,7 +48,7 @@ public class Refund
 
     public DateTime CancelledAt { get; set; }
 
-    // "Bekliyor" veya "Tamamlandı" (bkz. RefundStatuses)
+    // "Bekliyor" veya "Tamamlandı" 
     public string Status { get; set; } = RefundStatuses.Pending;
 
     // iadeyi tamamlayan görevlinin adı ve tamamlama zamanı
